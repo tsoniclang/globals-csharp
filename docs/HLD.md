@@ -91,3 +91,16 @@ providers. Node pins both files and builds the native assets. Each checkout
 checks its own staged files using the package name, required architectures,
 source and binary stamps, and the digest of the license from each release.
 Linux Node binaries must require glibc 2.27 or earlier.
+
+## Source structure
+
+`npm run check:structure` checks the source pins and counts each module with
+its companion files as one unit. Public import names at the source root
+are exempt from the 20-unit limit. Within modules and native probe folders
+the limit applies. The SDK's C# parser checks signatures and function
+lengths in source and probes for both platform selections. It is a test
+dependency only. The shared Tsonic declarations stay at their source pins.
+
+Only fixed native signatures can exceed five inputs. The six here are
+`EVP_DigestSignInit_ex`, `EVP_DigestVerifyInit_ex`, `EVP_CipherInit_ex`,
+`getnameinfo` and the Linux and macOS bindings for `deflateInit2_`.

@@ -16,6 +16,7 @@ internal static class Tls
         var request = new CertificateRequest("CN=localhost", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         using var cert = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
         var plain = tlsContext(true, false, true, 0x303, 0x304);
+        Limits(plain);
         var mutual = tlsContext(true, true, true, 0x303, 0x304);
         var client = tlsContext(false, false, true, 0x303, 0x304);
         var identity = tlsContext(false, false, true, 0x303, 0x304);
@@ -36,6 +37,28 @@ internal static class Tls
         try { await Connect(server, mutual, client, false); }
         catch (AuthenticationException) { return; }
         throw new Exception("A client without a certificate was accepted");
+    }
+
+    private static void Limits(NativeContext context)
+    {
+        static void Fails(string code, Action action)
+        {
+            try { action(); }
+            catch (Exception e) when (e.Message.StartsWith(code + ":", StringComparison.Ordinal)) { return; }
+            throw new Exception("Missing " + code);
+        }
+        using var socket = socketOpen(4, false);
+        foreach (bool server in new[] { true, false })
+        {
+            var old = tlsContext(server, false, true, 0x301, 0x302);
+            Fails("ERR_TLS_INVALID_PROTOCOL_VERSION", () => tlsSession(old, socket, false));
+        }
+        contextAlgorithms(context, "DEFAULT", "", "", "auto");
+        Fails("ERR_SSL_NO_CIPHER_MATCH", () => contextAlgorithms(context, "unknown", "", "", ""));
+        Fails("ERR_OUT_OF_RANGE", () => contextAlpn(context, new byte[65536]));
+        Fails("ERR_OSSL_PEM_NO_START_LINE", () => contextCertificates(context, "bad", false));
+        Fails("ERR_INVALID_ARG_VALUE", () => contextKey(context, "", "a\0"));
+        Fails("ERR_INVALID_ARG_VALUE", () => contextPfx(context, [], "a\0"));
     }
 
     private static async Task Connect(NativeSocket server, NativeContext settings, NativeContext identity, bool pause)
@@ -59,6 +82,13 @@ internal static class Tls
         if (!tlsAuthorized(outgoing) || tlsAlpn(outgoing) != "h2") throw new Exception("ALPN or trust");
         await tlsWrite(outgoing, [4,5,6]);
         if (await tlsRead(incoming, 12) is not [4,5,6]) throw new Exception("plain data");
+        await tlsWrite(outgoing, [7,8,9]);
+        if (await tlsRead(incoming, 2) is not [7,8] || tlsIdle(incoming)) throw new Exception("pending data");
+        if (await tlsRead(incoming, 2) is not [9] || !tlsIdle(incoming)) throw new Exception("pending drain");
+        await tlsWrite(outgoing, new byte[16384]);
+        int bytes = 0;
+        while (bytes < 16384) bytes += (await tlsRead(incoming, 16384) ?? throw new Exception("EOF")).Length;
+        if (!tlsIdle(incoming)) throw new Exception("Exact body blocks reuse");
         await tlsShutdown(outgoing);
         if (await tlsRead(incoming, 12) != null) throw new Exception("close");
     }

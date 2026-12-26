@@ -36,7 +36,7 @@ public static unsafe class intl_plurals
         if (status > 0 || rules == 0)
         {
             intl_numbers.Close(ref rules, "uplrules_close");
-            throw new ArgumentException("Invalid plural settings");
+            throw intl_icu.Invalid("Invalid plural settings");
         }
 
         try
@@ -56,13 +56,13 @@ public static unsafe class intl_plurals
         var read = (delegate* unmanaged[Cdecl]<nint, nint, char*, int, int*, int> )HostIcu.Symbol(operation);
         int status = 0, n = read(handle.Rules, result, null, 0, &status);
         if (n < 0 || status > 0 && status != 15)
-            throw new ArgumentException("Plural category");
+            throw intl_icu.Invalid("Plural category");
         char[] output = new char[checked(n + 1)];
         status = 0;
         fixed (char* p = output)
             n = read(handle.Rules, result, p, output.Length, &status);
         if (status > 0 || n < 0 || n > output.Length)
-            throw new ArgumentException("Plural category");
+            throw intl_icu.Invalid("Plural category");
         return new string (output, 0, n);
     }
 
@@ -104,7 +104,7 @@ public static unsafe class intl_plurals
         {
             if (root != 0)
                 close(root);
-            throw new ArgumentException("Plural rules resource");
+            throw intl_icu.Invalid("Plural rules resource");
         }
 
         try
@@ -116,7 +116,7 @@ public static unsafe class intl_plurals
             {
                 if (locales != 0)
                     close(locales);
-                throw new ArgumentException("Plural locales");
+                throw intl_icu.Invalid("Plural locales");
             }
 
             try
@@ -154,7 +154,7 @@ public static unsafe class intl_plurals
             }
 
             if (status != 2 && status > 0)
-                throw new ArgumentException("Plural locale");
+                throw intl_icu.Invalid("Plural locale");
             id = IcuLocale.Text("uloc_getParent", id);
         }
 

@@ -20,7 +20,7 @@ public static unsafe class intl_lists
         {
             if (formatter != 0)
                 close(formatter);
-            throw new ArgumentException("Invalid list format");
+            throw intl_icu.Invalid("Invalid list format");
         }
 
         nint result = 0;
@@ -29,18 +29,18 @@ public static unsafe class intl_lists
             status = 0;
             result = make(&status);
             if (status > 0 || result == 0)
-                throw new ArgumentException("Creating list result");
+                throw intl_icu.Invalid("Creating list result");
             Write(formatter, items, result);
             nint value = ((delegate* unmanaged[Cdecl]<nint, int*, nint> )HostIcu.Symbol("ulistfmt_resultAsValue"))(result, &status);
             if (status > 0 || value == 0)
-                throw new ArgumentException("Formatted list");
+                throw intl_icu.Invalid("Formatted list");
             string text = IcuFormatted.Text(value);
             var parts = new List<Part>();
             foreach (var field in IcuFormatted.Fields(value))
                 if (field.Category == 3)
                 {
                     if (field.End > text.Length)
-                        throw new ArgumentException("Invalid formatted field");
+                        throw intl_icu.Invalid("Invalid formatted field");
                     parts.Add(new(field.Id == 1 ? "element" : "literal", text[field.Start..field.End], null, null));
                 }
 
@@ -74,7 +74,7 @@ public static unsafe class intl_lists
             fixed (int* lengths = sizes)
                 write(formatter, p, lengths, items.Length, result, &status);
             if (status > 0)
-                throw new ArgumentException("Formatting list");
+                throw intl_icu.Invalid("Formatting list");
         }
         finally
         {

@@ -22,11 +22,11 @@ public static unsafe class intl_numbers
                 {
                     Single = ((delegate* unmanaged[Cdecl]<char*, int, byte*, int*, nint> )HostIcu.Symbol("unumf_openForSkeletonAndLocale"))(pattern, skeleton.Length, name, &status);
                     if (status > 0 || Single == 0)
-                        throw new ArgumentException("Invalid number format " + skeleton);
+                        throw intl_icu.Invalid("Invalid number format " + skeleton);
                     status = 0;
                     Pair = ((delegate* unmanaged[Cdecl]<char*, int, int, int, byte*, nint, int*, nint> )HostIcu.Symbol("unumrf_openForSkeletonWithCollapseAndIdentityFallback"))(pattern, skeleton.Length, 0, 2, name, 0, &status);
                     if (status > 0 || Pair == 0)
-                        throw new ArgumentException("Invalid number format " + skeleton);
+                        throw intl_icu.Invalid("Invalid number format " + skeleton);
                 }
 
                 NumberResult = OpenResult("unumf");
@@ -71,7 +71,7 @@ public static unsafe class intl_numbers
         {
             if (result != 0)
                 Close(ref result, prefix + "_closeResult");
-            throw new ArgumentException("Formatted result allocation");
+            throw intl_icu.Invalid("Formatted result allocation");
         }
 
         return result;
@@ -82,7 +82,7 @@ public static unsafe class intl_numbers
         int status = 0;
         nint value = ((delegate* unmanaged[Cdecl]<nint, int*, nint> )HostIcu.Symbol(prefix + "_resultAsValue"))(result, &status);
         if (status > 0 || value == 0)
-            throw new ArgumentException("Missing formatted result");
+            throw intl_icu.Invalid("Missing formatted result");
         return value;
     }
 
@@ -92,7 +92,7 @@ public static unsafe class intl_numbers
         int status = 0;
         unumf_formatDouble(h.Single, number, h.NumberResult, &status);
         if (status > 0)
-            throw new ArgumentException("Formatting number");
+            throw intl_icu.Invalid("Formatting number");
         return h.NumberResult;
     }
 
@@ -100,11 +100,11 @@ public static unsafe class intl_numbers
     {
         ObjectDisposedException.ThrowIf(h.Pair == 0, h);
         if (double.IsNaN(start) || double.IsNaN(end))
-            throw new ArgumentException("NaN range endpoint");
+            throw intl_icu.Invalid("NaN range endpoint");
         int status = 0;
         unumrf_formatDoubleRange(h.Pair, start, end, h.RangeResult, &status);
         if (status > 0)
-            throw new ArgumentException("Formatting range");
+            throw intl_icu.Invalid("Formatting range");
         return h.RangeResult;
     }
 
@@ -116,7 +116,7 @@ public static unsafe class intl_numbers
         {
             int n = ((delegate* unmanaged[Cdecl]<char*, int*, int> )HostIcu.Symbol("ucurr_getDefaultFractionDigits"))(name, &status);
             if (status > 0)
-                throw new ArgumentException("Currency precision");
+                throw intl_icu.Invalid("Currency precision");
             return n;
         }
     }
@@ -125,10 +125,10 @@ public static unsafe class intl_numbers
     {
         string[] parts = unit.Split("-per-", StringSplitOptions.None);
         if (parts.Length > 2)
-            throw new ArgumentException("Invalid unit");
+            throw intl_icu.Invalid("Invalid unit");
         foreach (string part in parts)
             if (!intl_values.IsUnit(part))
-                throw new ArgumentException("Invalid unit");
+                throw intl_icu.Invalid("Invalid unit");
     }
 
     internal static NativeParts Parts(nint result, string prefix, double start, double end, string? unit)
@@ -146,7 +146,7 @@ public static unsafe class intl_numbers
                 if (pos.Category is not (2 or 4098))
                     continue;
                 if (pos.End > text.Length)
-                    throw new ArgumentException("Invalid formatted field");
+                    throw intl_icu.Invalid("Invalid formatted field");
                 if (pos.Start > at)
                     stop = Math.Min(stop, pos.Start);
                 else if (pos.End > at)
@@ -184,7 +184,7 @@ public static unsafe class intl_numbers
             return "unit";
         string[] kinds = ["integer", "fraction", "decimal", "exponentSeparator", "exponentMinusSign", "exponentInteger", "group", "currency", "percentSign", "permilleSign", "", "unit", "compact", "approximatelySign"];
         if (id >= kinds.Length)
-            throw new ArgumentException("Unknown formatted number field");
+            throw intl_icu.Invalid("Unknown formatted number field");
         return kinds[id];
     }
 
@@ -244,7 +244,7 @@ public static unsafe class intl_numbers
         fixed (byte* p = text)
             unumf_formatDecimal(h.Single, p, text.Length - 1, h.NumberResult, &status);
         if (status > 0)
-            throw new ArgumentException("Formatting decimal");
+            throw intl_icu.Invalid("Formatting decimal");
         double sign = value.StartsWith('-') ? -1 : 1;
         return Parts(h.NumberResult, "unumf", sign, sign, null);
     }

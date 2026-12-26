@@ -47,7 +47,7 @@ public static unsafe class intl_display
         {
             if (handle != 0)
                 ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("uldn_close"))(handle);
-            throw new ArgumentException("Display name settings");
+            throw intl_icu.Invalid("Display name settings");
         }
 
         return new(handle, locale, style == "long" ? 0 : style == "short" ? 1 : 2);
@@ -62,10 +62,10 @@ public static unsafe class intl_display
             foreach (string part in code.Split('-'))
             {
                 if (part.Length < 3 || part.Length > 8)
-                    throw new ArgumentException("Invalid calendar");
+                    throw intl_icu.Invalid("Invalid calendar");
                 foreach (char c in part)
                     if (!char.IsAsciiLetterOrDigit(c))
-                        throw new ArgumentException("Invalid calendar");
+                        throw intl_icu.Invalid("Invalid calendar");
             }
 
             return code switch
@@ -79,10 +79,10 @@ public static unsafe class intl_display
         bool digits = kind == "region" && code.Length == 3;
         int size = kind == "region" ? 2 : kind == "currency" ? 3 : 4;
         if (!digits && code.Length != size)
-            throw new ArgumentException("Invalid code");
+            throw intl_icu.Invalid("Invalid code");
         foreach (char c in code)
             if (digits ? c < '0' || c > '9' : !char.IsAsciiLetter(c))
-                throw new ArgumentException("Invalid code");
+                throw intl_icu.Invalid("Invalid code");
         return kind == "script" ? char.ToUpperInvariant(code[0]) + code[1..].ToLowerInvariant() : code.ToUpperInvariant();
     }
 
@@ -91,7 +91,7 @@ public static unsafe class intl_display
         string[] fields = ["era", "year", "quarter", "month", "weekOfYear", "", "weekday", "", "", "day", "dayPeriod", "hour", "minute", "second", "", "timeZoneName"];
         int index = Array.IndexOf(fields, code);
         if (index < 0 || code.Length == 0)
-            throw new ArgumentException("Invalid date field");
+            throw intl_icu.Invalid("Invalid date field");
         byte[] locale = IcuLocale.Utf8(names.Locale);
         int status = 0;
         nint pattern;
@@ -101,7 +101,7 @@ public static unsafe class intl_display
         {
             if (pattern != 0)
                 ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("udatpg_close"))(pattern);
-            throw new ArgumentException("Date labels");
+            throw intl_icu.Invalid("Date labels");
         }
 
         var close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("udatpg_close");
@@ -111,13 +111,13 @@ public static unsafe class intl_display
             status = 0;
             int size = read(pattern, index, names.Width, null, 0, &status);
             if (size < 0 || status > 0 && status != 15)
-                throw new ArgumentException("Date field");
+                throw intl_icu.Invalid("Date field");
             char[] output = new char[checked(size + 1)];
             status = 0;
             fixed (char* p = output)
                 size = read(pattern, index, names.Width, p, output.Length, &status);
             if (status > 0 || size < 0 || size > output.Length)
-                throw new ArgumentException("Date field");
+                throw intl_icu.Invalid("Date field");
             return new string (output, 0, size);
         }
         finally
@@ -154,14 +154,14 @@ public static unsafe class intl_display
             if (status is 1 or 2 || size < 0)
                 return fallback == "none" ? null : kind is "language" or "calendar" ? code : key;
             if (status > 0 && status != 15)
-                throw new ArgumentException("Display name");
+                throw intl_icu.Invalid("Display name");
             char[] result = new char[checked(size + 1)];
             status = 0;
             fixed (byte* p = id)
             fixed (char* output = result)
                 size = Read(names, kind, p, output, result.Length, &status);
             if (status > 0 || size < 0 || size > result.Length)
-                throw new ArgumentException("Display name");
+                throw intl_icu.Invalid("Display name");
             return new string (result, 0, size);
         }
         finally

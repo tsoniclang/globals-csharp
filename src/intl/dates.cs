@@ -30,7 +30,7 @@ public static unsafe class intl_dates
                 fixed (char* tz = Zone, fmt = pattern)
                     Single = open(skeleton.Length == 0 ? IcuPatterns.Style(time) : -2, skeleton.Length == 0 ? IcuPatterns.Style(date) : -2, p, tz, Zone.Length, skeleton.Length == 0 ? null : fmt, pattern.Length, &status);
                 if (status > 0 || Single == 0)
-                    throw new ArgumentException("Date format");
+                    throw intl_icu.Invalid("Date format");
                 pattern = IcuPatterns.Pattern(Single);
                 Cycle = IcuPatterns.Cycle(pattern);
                 string interval = IcuPatterns.Skeleton(pattern);
@@ -39,7 +39,7 @@ public static unsafe class intl_dates
                 fixed (char* tz = Zone, sk = interval)
                     Pair = ((delegate* unmanaged[Cdecl]<byte*, char*, int, char*, int, int*, nint> )HostIcu.Symbol("udtitvfmt_open"))(p, sk, interval.Length, tz, Zone.Length, &status);
                 if (status > 0 || Pair == 0)
-                    throw new ArgumentException("Date interval");
+                    throw intl_icu.Invalid("Date interval");
             }
             catch
             {
@@ -72,7 +72,7 @@ public static unsafe class intl_dates
             int status = 0;
             nint value = ((delegate* unmanaged[Cdecl]<nint, int*, nint> )HostIcu.Symbol("ucal_getType"))(calendar, &status);
             if (status > 0 || value == 0)
-                throw new ArgumentException("Calendar type");
+                throw intl_icu.Invalid("Calendar type");
             string name = Marshal.PtrToStringUTF8(value)!;
             return name switch
             {
@@ -103,7 +103,7 @@ public static unsafe class intl_dates
             return "literal";
         string[] names = ["era", "year", "month", "day", "hour", "hour", "minute", "second", "fractionalSecond", "weekday", "day", "weekday", "week", "week", "dayPeriod", "hour", "hour", "timeZoneName", "year", "weekday", "year", "day", "millisecond", "timeZoneName", "timeZoneName", "weekday", "month", "quarter", "quarter", "timeZoneName", "yearName", "timeZoneName", "timeZoneName", "timeZoneName", "relatedYear", "dayPeriod", "dayPeriod", "literal"];
         if (id >= names.Length)
-            throw new ArgumentException("Unknown date field");
+            throw intl_icu.Invalid("Unknown date field");
         return names[id];
     }
 
@@ -119,7 +119,7 @@ public static unsafe class intl_dates
                 if (pos.Category is not (1 or 4101))
                     continue;
                 if (pos.End > text.Length)
-                    throw new ArgumentException("Invalid formatted date field");
+                    throw intl_icu.Invalid("Invalid formatted date field");
                 if (pos.Start > at)
                     stop = Math.Min(stop, pos.Start);
                 else if (pos.End > at)
@@ -157,7 +157,7 @@ public static unsafe class intl_dates
             {
                 if (cursor != 0)
                     ufieldpositer_close(cursor);
-                throw new ArgumentException("Date field allocation");
+                throw intl_icu.Invalid("Date field allocation");
             }
 
             try
@@ -194,7 +194,7 @@ public static unsafe class intl_dates
                 int status = 0;
                 udtitvfmt_formatToResult(date.Pair, Time(start), Time(end), result, &status);
                 if (status > 0)
-                    throw new ArgumentException("Formatting date range");
+                    throw intl_icu.Invalid("Formatting date range");
                 nint value = intl_numbers.ResultValue(result, "udtitvfmt");
                 return Parts(IcuFormatted.Text(value), IcuFormatted.Fields(value), true);
             }

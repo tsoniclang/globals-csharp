@@ -41,7 +41,7 @@ internal static unsafe class IcuPatterns
             length = canonical(input, zone.Length, p, output.Length, &system, &code);
         Check(length, code, "Invalid time zone");
         if (system == 0)
-            throw new ArgumentException("Invalid time zone");
+            throw intl_icu.Invalid("Invalid time zone");
         string result = new(output, 0, length);
         return result is "Etc/UTC" or "Etc/GMT" ? "UTC" : result;
     }
@@ -49,7 +49,7 @@ internal static unsafe class IcuPatterns
     internal static void Check(int length, int status, string text)
     {
         if (length < 0 || status > 0 && status != 15)
-            throw new ArgumentException(text);
+            throw intl_icu.Invalid(text);
     }
 
     internal static string Best(string locale, string skeleton)
@@ -63,7 +63,7 @@ internal static unsafe class IcuPatterns
         {
             if (handle != 0)
                 ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("udatpg_close"))(handle);
-            throw new ArgumentException("Date patterns");
+            throw intl_icu.Invalid("Date patterns");
         }
 
         try

@@ -6,7 +6,7 @@ internal static unsafe class IcuLocale
     internal static byte[] Utf8(string text)
     {
         if (text.Contains('\0'))
-            throw new ArgumentException("Invalid language tag");
+            throw intl_icu.Invalid("Invalid language tag");
         return Encoding.UTF8.GetBytes(text + "\0");
     }
 
@@ -19,13 +19,13 @@ internal static unsafe class IcuLocale
             int status = 0;
             int n = call(src, null, 0, &status);
             if (n < 0 || status > 0 && status != 15)
-                throw new ArgumentException("Invalid locale field");
+                throw intl_icu.Invalid("Invalid locale field");
             byte[] output = new byte[checked(n + 1)];
             status = 0;
             fixed (byte* dst = output)
                 n = call(src, dst, output.Length, &status);
             if (status > 0 || n < 0 || n > output.Length)
-                throw new ArgumentException("Invalid locale field");
+                throw intl_icu.Invalid("Invalid locale field");
             return Encoding.UTF8.GetString(output.AsSpan(0, n));
         }
     }
@@ -38,13 +38,13 @@ internal static unsafe class IcuLocale
         {
             int error = 0, n = call(p, null, 0, 1, &error);
             if (n < 0 || error > 0 && error != 15)
-                throw new ArgumentException("Invalid language tag");
+                throw intl_icu.Invalid("Invalid language tag");
             byte[] output = new byte[checked(n + 1)];
             error = 0;
             fixed (byte* dst = output)
                 n = call(p, dst, output.Length, 1, &error);
             if (error > 0 || n < 0 || n > output.Length)
-                throw new ArgumentException("Invalid language tag");
+                throw intl_icu.Invalid("Invalid language tag");
             return Encoding.UTF8.GetString(output.AsSpan(0, n));
         }
     }
@@ -57,13 +57,13 @@ internal static unsafe class IcuLocale
         {
             int parsed = 0, error = 0, n = call(p, null, 0, &parsed, &error);
             if (parsed != src.Length - 1 || parsed == 0 || n < 0 || error > 0 && error != 15)
-                throw new ArgumentException("Invalid language tag");
+                throw intl_icu.Invalid("Invalid language tag");
             byte[] output = new byte[checked(n + 1)];
             error = 0;
             fixed (byte* dst = output)
                 n = call(p, dst, output.Length, &parsed, &error);
             if (error > 0 || n < 0 || n > output.Length || parsed != src.Length - 1)
-                throw new ArgumentException("Invalid language tag");
+                throw intl_icu.Invalid("Invalid language tag");
             return Text("uloc_canonicalize", Encoding.UTF8.GetString(output.AsSpan(0, n)));
         }
     }
@@ -76,7 +76,7 @@ public static unsafe class intl_locale
         int n = tag.IndexOf('-');
         n = n < 0 ? tag.Length : n;
         if (n < 2 || n == 4 || n > 8)
-            throw new ArgumentException("Invalid language tag");
+            throw intl_icu.Invalid("Invalid language tag");
         return IcuLocale.ToId(IcuLocale.ToTag(IcuLocale.ToId(tag)));
     }
 
@@ -115,7 +115,7 @@ public static unsafe class intl_locale
         {
             if (handle != 0)
                 close(handle);
-            throw new ArgumentException("Invalid locale ID");
+            throw intl_icu.Invalid("Invalid locale ID");
         }
 
         try
@@ -127,13 +127,13 @@ public static unsafe class intl_locale
                 if (n == 0 && status <= 1)
                     return null;
                 if (n < 0 || status > 0 && status != 15)
-                    throw new ArgumentException("Invalid locale field");
+                    throw intl_icu.Invalid("Invalid locale field");
                 byte[] data = new byte[checked(n + 1)];
                 status = 0;
                 fixed (byte* dst = data)
                     n = get(handle, p, k.Length - 1, dst, data.Length, &status);
                 if (status > 0 || n < 0 || n > data.Length)
-                    throw new ArgumentException("Invalid locale field");
+                    throw intl_icu.Invalid("Invalid locale field");
                 return Encoding.UTF8.GetString(data.AsSpan(0, n));
             }
         }

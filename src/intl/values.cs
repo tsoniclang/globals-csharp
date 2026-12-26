@@ -31,14 +31,14 @@ public static unsafe class intl_values
                 continue;
             for (int i = 0, n = count(); i < n; i++)
             {
-                string name = Marshal.PtrToStringUTF8(available(i)) ?? throw new ArgumentException("Missing ICU locale");
+                string name = Marshal.PtrToStringUTF8(available(i)) ?? throw intl_icu.Invalid("Missing ICU locale");
                 if (name == language)
                     return IcuLocale.ToTag(IcuLocale.Text("uloc_getBaseName", id));
             }
         }
 
         nint fallback = ((delegate* unmanaged[Cdecl]<nint> )HostIcu.Symbol("uloc_getDefault"))();
-        return IcuLocale.ToTag(Marshal.PtrToStringUTF8(fallback) ?? throw new ArgumentException("Missing default locale"));
+        return IcuLocale.ToTag(Marshal.PtrToStringUTF8(fallback) ?? throw intl_icu.Invalid("Missing default locale"));
     }
 
     private static nint Enumeration(string key, int* status)
@@ -63,7 +63,7 @@ public static unsafe class intl_values
             return ((delegate* unmanaged[Cdecl]<int*, nint> )HostIcu.Symbol("unumsys_openAvailableNames"))(status);
         if (key == "timeZone")
             return ((delegate* unmanaged[Cdecl]<int, nint, nint, int*, nint> )HostIcu.Symbol("ucal_openTimeZoneIDEnumeration"))(2, 0, 0, status);
-        throw new ArgumentException("Unknown supported values key");
+        throw intl_icu.Invalid("Unknown supported values key");
     }
 
     private static string? Item(string key, string value)
@@ -92,7 +92,7 @@ public static unsafe class intl_values
             {
                 if (handle != 0)
                     ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("unumsys_close"))(handle);
-                throw new ArgumentException("Numbering system");
+                throw intl_icu.Invalid("Numbering system");
             }
 
             try
@@ -119,7 +119,7 @@ public static unsafe class intl_values
         {
             if (enumeration != 0)
                 ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("uenum_close"))(enumeration);
-            throw new ArgumentException("No ICU enumeration");
+            throw intl_icu.Invalid("No ICU enumeration");
         }
 
         try
@@ -133,7 +133,7 @@ public static unsafe class intl_values
                 int length = 0;
                 nint p = next(enumeration, &length, &status);
                 if (status > 0)
-                    throw new ArgumentException("ICU enumeration");
+                    throw intl_icu.Invalid("ICU enumeration");
                 if (p == 0)
                     break;
                 string? item = Item(key, Marshal.PtrToStringUTF8(p, length) ?? "");

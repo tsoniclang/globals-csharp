@@ -40,7 +40,7 @@ public static unsafe class intl_collator
                 int status = 0;
                 int value = ((delegate* unmanaged[Cdecl]<nint, int, int*, int> )HostIcu.Symbol("ucol_getAttribute"))(Handle, name, &status);
                 if (status > 0)
-                    throw new ArgumentException("Reading a collation setting");
+                    throw intl_icu.Invalid("Reading a collation setting");
                 return value;
             }
             finally
@@ -66,7 +66,7 @@ public static unsafe class intl_collator
         {
             if (result != 0)
                 ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ucol_close"))(result);
-            throw new ArgumentException("Invalid collation");
+            throw intl_icu.Invalid("Invalid collation");
         }
 
         return new(service, result);
@@ -89,7 +89,7 @@ public static unsafe class intl_collator
             if (first is not null)
                 set(handle.Handle, 2, first == "upper" ? 25 : first == "lower" ? 24 : 16, &status);
             if (status > 0)
-                throw new ArgumentException("Invalid collation settings");
+                throw intl_icu.Invalid("Invalid collation settings");
         }
         finally
         {
@@ -113,7 +113,7 @@ public static unsafe class intl_collator
             int status = 0;
             nint p = ((delegate* unmanaged[Cdecl]<nint, int, int*, nint> )HostIcu.Symbol("ucol_getLocaleByType"))(handle.Handle, 1, &status);
             if (status > 0)
-                throw new ArgumentException("Collation locale");
+                throw intl_icu.Invalid("Collation locale");
             string? locale = Marshal.PtrToStringUTF8(p);
             string? key = locale is null ? null : intl_locale.nativeKeyword(handle.Service, locale, "co");
             return key is null or "search" or "standard" ? "default" : key;

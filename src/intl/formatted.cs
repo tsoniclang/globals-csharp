@@ -17,7 +17,7 @@ internal static unsafe class IcuFormatted
         int length = 0, status = 0;
         char* p = ufmtval_getString(value, &length, &status);
         if (status > 0 || length < 0 || p == null && length != 0)
-            throw new ArgumentException("Reading formatted text");
+            throw intl_icu.Invalid("Reading formatted text");
         return length == 0 ? "" : new string (p, 0, length);
     }
 
@@ -35,7 +35,7 @@ internal static unsafe class IcuFormatted
         {
             if (cursor != 0)
                 close(cursor);
-            throw new ArgumentException("Formatted field allocation");
+            throw intl_icu.Invalid("Formatted field allocation");
         }
 
         try
@@ -46,12 +46,12 @@ internal static unsafe class IcuFormatted
                 int cat = category(cursor, &status), id = field(cursor, &status), start = 0, end = 0;
                 indexes(cursor, &start, &end, &status);
                 if (status > 0 || start < 0 || end < start)
-                    throw new ArgumentException("Reading formatted fields");
+                    throw intl_icu.Invalid("Reading formatted fields");
                 fields.Add(new(cat, id, start, end));
             }
 
             if (status > 0)
-                throw new ArgumentException("Reading formatted fields");
+                throw intl_icu.Invalid("Reading formatted fields");
             return fields;
         }
         finally

@@ -7,14 +7,14 @@ public static unsafe class intl_tags
     public static string nativeOverride(intl_icu.NativeIntl service, string locale, string key, string value)
     {
         if (value.Length == 0 || value.Contains('\0') || key.Contains('\0'))
-            throw new ArgumentException("Invalid locale option");
+            throw intl_icu.Invalid("Invalid locale option");
         var open = (delegate* unmanaged[Cdecl]<nint> )HostIcu.Symbol("ulocbld_open");
         var close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ulocbld_close");
         var begin = (delegate* unmanaged[Cdecl]<nint, byte*, int, void> )HostIcu.Symbol("ulocbld_setLocale");
         var build = (delegate* unmanaged[Cdecl]<nint, byte*, int, int*, int> )HostIcu.Symbol("ulocbld_buildLocaleID");
         nint builder = open();
         if (builder == 0)
-            throw new ArgumentException("Locale option allocation");
+            throw intl_icu.Invalid("Locale option allocation");
         try
         {
             byte[] id = IcuLocale.Utf8(locale), k = IcuLocale.Utf8(key), v = IcuLocale.Utf8(value);
@@ -30,13 +30,13 @@ public static unsafe class intl_tags
 
             int status = 0, n = build(builder, null, 0, &status);
             if (n < 0 || status > 0 && status != 15)
-                throw new ArgumentException("Invalid locale option");
+                throw intl_icu.Invalid("Invalid locale option");
             byte[] result = new byte[checked(n + 1)];
             status = 0;
             fixed (byte* p = result)
                 n = build(builder, p, result.Length, &status);
             if (status > 0 || n < 0 || n > result.Length)
-                throw new ArgumentException("Invalid locale option");
+                throw intl_icu.Invalid("Invalid locale option");
             return Encoding.UTF8.GetString(result.AsSpan(0, n));
         }
         finally
@@ -71,12 +71,12 @@ public static unsafe class intl_tags
         {
             if (handle != 0)
                 close(handle);
-            throw new ArgumentException("Numbering system allocation");
+            throw intl_icu.Invalid("Numbering system allocation");
         }
 
         try
         {
-            return Marshal.PtrToStringUTF8(name(handle)) ?? throw new ArgumentException("Missing numbering system");
+            return Marshal.PtrToStringUTF8(name(handle)) ?? throw intl_icu.Invalid("Missing numbering system");
         }
         finally
         {

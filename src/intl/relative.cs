@@ -33,7 +33,7 @@ public static unsafe class intl_relative
         if (status > 0 || handle == 0)
         {
             intl_numbers.Close(ref handle, "ureldatefmt_close");
-            throw new ArgumentException("Relative time");
+            throw intl_icu.Invalid("Relative time");
         }
 
         return new(handle);
@@ -45,7 +45,7 @@ public static unsafe class intl_relative
         {
             ObjectDisposedException.ThrowIf(handle.Handle == 0, handle);
             if (!double.IsFinite(value))
-                throw new ArgumentException("Non-finite relative time");
+                throw intl_icu.Invalid("Non-finite relative time");
             int id = unit switch
             {
                 "year" => 0,
@@ -59,7 +59,7 @@ public static unsafe class intl_relative
                 _ => -1
             };
             if (id < 0)
-                throw new ArgumentException("Invalid relative time unit");
+                throw intl_icu.Invalid("Invalid relative time unit");
             nint result = intl_numbers.OpenResult("ureldatefmt");
             try
             {
@@ -67,7 +67,7 @@ public static unsafe class intl_relative
                 string name = numeric == "always" ? "ureldatefmt_formatNumericToResult" : "ureldatefmt_formatToResult";
                 ((delegate* unmanaged[Cdecl]<nint, double, int, nint, int*, void> )HostIcu.Symbol(name))(handle.Handle, value, id, result, &status);
                 if (status > 0)
-                    throw new ArgumentException("Relative time");
+                    throw intl_icu.Invalid("Relative time");
                 return intl_numbers.Parts(result, "ureldatefmt", value, value, unit);
             }
             finally

@@ -35,7 +35,7 @@ public static unsafe class intl_segmenter
             {
                 if (iterator != 0)
                     close(iterator);
-                throw new ArgumentException("Cannot segment text");
+                throw intl_icu.Invalid("Cannot segment text");
             }
 
             try
@@ -48,7 +48,7 @@ public static unsafe class intl_segmenter
                     if (end == -1)
                         break;
                     if (end <= start || end > text.Length)
-                        throw new ArgumentException("Invalid segment boundary");
+                        throw intl_icu.Invalid("Invalid segment boundary");
                     list.Add(new Segment(text.Substring(start, end - start), (uint)start, mode == 1 ? rule(iterator) >= 100 : null));
                     start = end;
                 }

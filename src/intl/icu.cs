@@ -4,6 +4,8 @@ using System.Runtime.InteropServices;
 
 public static class intl_icu
 {
+    internal static ArgumentException Invalid(string reason) => new("ERR_INVALID_ARG_VALUE: " + reason);
+
     public sealed class ICU { internal ICU() { } }
     public sealed class NativeIntl { internal NativeIntl() { } }
     [ThreadStatic] private static ICU? service;

@@ -1,3 +1,4 @@
+namespace tsonic.globals_csharp;
 using System;
 using System.Collections.Generic;
 using static intl_parts;

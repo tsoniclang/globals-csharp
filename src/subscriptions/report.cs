@@ -1,3 +1,4 @@
+namespace tsonic.globals_csharp;
 using System;
 
 public static class subscriptions_report

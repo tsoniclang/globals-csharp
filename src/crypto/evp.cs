@@ -1,3 +1,4 @@
+namespace tsonic.globals_csharp;
 using System;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;

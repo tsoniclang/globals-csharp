@@ -73,3 +73,11 @@ input, flush modes, dictionary negotiation and gzip member boundaries.
 CompressionStream rejects trailing data and reports incomplete input.
 The node:zlib entry preserves Node error codes and stops at the end of
 a single zlib stream. Both decoders can process consecutive gzip members.
+
+## Provider namespace
+
+All native source files declare `tsonic.globals_csharp`. The package name determines the namespace. Pinned native sources agree byte for byte after this line. Provider handles remain local to the package that created them.
+
+Datagram connect and disconnect change the peer address on the same
+descriptor, preserving outstanding receives. A zero delay yields to the
+dispatcher before another batch of datagrams.

@@ -1,3 +1,4 @@
+namespace tsonic.globals_csharp;
 using System;
 using System.Threading;
 using static network_pool;

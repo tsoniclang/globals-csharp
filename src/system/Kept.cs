@@ -1,3 +1,4 @@
+namespace tsonic.globals_csharp;
 using System;
 
 // Registrations and calls belong to the program thread. A nested invocation

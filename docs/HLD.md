@@ -49,3 +49,18 @@ Fetch uses the same socket and TLS providers as the portable HTTP engine. A Blob
 Linux uses the system libcrypto.so.3. For macOS arm64 both library packages ship the same OpenSSL 3 libcrypto, built from a pinned release with its source checksum verified and its licence included. A security release of OpenSSL requires a new release of both packages. Select runtimes/<rid>/native assets at build and publish, including NativeAOT. Load bundled libraries only from beside the program on first use.
 
 WebSocket startup retains the callback and its pending activity after the first delivery. Cancellation posts release to the program loop after the socket state lock has been released. The shutdown registration remains armed until disposal. Ordinary one-shot timers still release on delivery.
+
+## Date and internationalization
+
+Date uses the UTC clock from .NET and the host's reentrant calendar calls
+for the full ECMAScript year range, historical offsets in seconds and the
+local zone abbreviation. Local wall time selects the first occurrence in an
+overlap and advances over a gap. The portable calendar and ISO parser own
+the remaining date arithmetic.
+
+Intl uses the same host ICU loader as URL. Globalization alone lacks the
+formatted parts, ranges, locale options and field positions used by the
+public interfaces. Locale names cross as UTF-8. Segments, ranges and
+formatted parts use UTF-16 indices. Formatter owners retain native handles
+until the final result has been copied. The globals module re-exports the
+public types and operations without a second implementation.

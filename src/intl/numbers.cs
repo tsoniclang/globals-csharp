@@ -1,0 +1,247 @@
+using System;
+using System.Collections.Generic;
+using static intl_parts;
+
+public static unsafe class intl_numbers
+{
+    public sealed class NativeNumber : IDisposable
+    {
+        internal nint Single, Pair, NumberResult, RangeResult;
+        internal NativeNumber(string locale, string skeleton)
+        {
+            byte[] id = IcuLocale.Utf8(locale);
+            int status = 0;
+            try
+            {
+                fixed (char* pattern = skeleton)
+                fixed (byte* name = id)
+                {
+                    Single = ((delegate* unmanaged[Cdecl]<char*, int, byte*, int*, nint> )HostIcu.Symbol("unumf_openForSkeletonAndLocale"))(pattern, skeleton.Length, name, &status);
+                    if (status > 0 || Single == 0)
+                        throw new ArgumentException("Invalid number format " + skeleton);
+                    status = 0;
+                    Pair = ((delegate* unmanaged[Cdecl]<char*, int, int, int, byte*, nint, int*, nint> )HostIcu.Symbol("unumrf_openForSkeletonWithCollapseAndIdentityFallback"))(pattern, skeleton.Length, 0, 2, name, 0, &status);
+                    if (status > 0 || Pair == 0)
+                        throw new ArgumentException("Invalid number format " + skeleton);
+                }
+
+                NumberResult = OpenResult("unumf");
+                RangeResult = OpenResult("unumrf");
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
+        }
+
+        ~NativeNumber()
+        {
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            Close(ref NumberResult, "unumf_closeResult");
+            Close(ref RangeResult, "unumrf_closeResult");
+            Close(ref Single, "unumf_close");
+            Close(ref Pair, "unumrf_close");
+            GC.SuppressFinalize(this);
+        }
+    }
+
+    internal static void Close(ref nint handle, string symbol)
+    {
+        if (handle != 0)
+        {
+            ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol(symbol))(handle);
+            handle = 0;
+        }
+    }
+
+    internal static nint OpenResult(string prefix)
+    {
+        int status = 0;
+        nint result = ((delegate* unmanaged[Cdecl]<int*, nint> )HostIcu.Symbol(prefix + "_openResult"))(&status);
+        if (status > 0 || result == 0)
+        {
+            if (result != 0)
+                Close(ref result, prefix + "_closeResult");
+            throw new ArgumentException("Formatted result allocation");
+        }
+
+        return result;
+    }
+
+    internal static nint ResultValue(nint result, string prefix)
+    {
+        int status = 0;
+        nint value = ((delegate* unmanaged[Cdecl]<nint, int*, nint> )HostIcu.Symbol(prefix + "_resultAsValue"))(result, &status);
+        if (status > 0 || value == 0)
+            throw new ArgumentException("Missing formatted result");
+        return value;
+    }
+
+    internal static nint Format(NativeNumber h, double number)
+    {
+        ObjectDisposedException.ThrowIf(h.Single == 0, h);
+        int status = 0;
+        ((delegate* unmanaged[Cdecl]<nint, double, nint, int*, void> )HostIcu.Symbol("unumf_formatDouble"))(h.Single, number, h.NumberResult, &status);
+        if (status > 0)
+            throw new ArgumentException("Formatting number");
+        return h.NumberResult;
+    }
+
+    internal static nint Range(NativeNumber h, double start, double end)
+    {
+        ObjectDisposedException.ThrowIf(h.Pair == 0, h);
+        if (double.IsNaN(start) || double.IsNaN(end))
+            throw new ArgumentException("NaN range endpoint");
+        int status = 0;
+        ((delegate* unmanaged[Cdecl]<nint, double, double, nint, int*, void> )HostIcu.Symbol("unumrf_formatDoubleRange"))(h.Pair, start, end, h.RangeResult, &status);
+        if (status > 0)
+            throw new ArgumentException("Formatting range");
+        return h.RangeResult;
+    }
+
+    public static NativeNumber nativeNumber(intl_icu.NativeIntl service, string locale, string spec) => new(locale, spec);
+    public static int nativeCurrencyDigits(intl_icu.NativeIntl service, string code)
+    {
+        int status = 0;
+        fixed (char* name = (code + "\0"))
+        {
+            int n = ((delegate* unmanaged[Cdecl]<char*, int*, int> )HostIcu.Symbol("ucurr_getDefaultFractionDigits"))(name, &status);
+            if (status > 0)
+                throw new ArgumentException("Currency precision");
+            return n;
+        }
+    }
+
+    public static void nativeUnitName(string unit)
+    {
+        string[] parts = unit.Split("-per-", StringSplitOptions.None);
+        if (parts.Length > 2)
+            throw new ArgumentException("Invalid unit");
+        foreach (string part in parts)
+            if (!intl_values.IsUnit(part))
+                throw new ArgumentException("Invalid unit");
+    }
+
+    internal static NativeParts Parts(nint result, string prefix, double start, double end, string? unit)
+    {
+        nint value = ResultValue(result, prefix);
+        string text = IcuFormatted.Text(value);
+        var positions = IcuFormatted.Fields(value);
+        var output = new List<Part>();
+        int at = 0;
+        while (at < text.Length)
+        {
+            int stop = text.Length, owner = -1, width = stop + 1, side = -1;
+            foreach (var pos in positions)
+            {
+                if (pos.Category is not (2 or 4098))
+                    continue;
+                if (pos.End > text.Length)
+                    throw new ArgumentException("Invalid formatted field");
+                if (pos.Start > at)
+                    stop = Math.Min(stop, pos.Start);
+                else if (pos.End > at)
+                {
+                    stop = Math.Min(stop, pos.End);
+                    if (pos.Category == 4098)
+                        side = pos.Id;
+                    else if (pos.End - pos.Start < width)
+                    {
+                        owner = pos.Id;
+                        width = pos.End - pos.Start;
+                    }
+                }
+            }
+
+            double number = side == 1 ? end : start;
+            string? source = prefix == "unumrf" ? side == 0 ? "startRange" : side == 1 ? "endRange" : "shared" : null;
+            string? label = owner >= 0 && prefix == "ureldatefmt" ? unit : null;
+            output.Add(new Part(Kind(owner, unit is not null, number), text[at..stop], label, source));
+            at = stop;
+        }
+
+        return new(output);
+    }
+
+    private static string Kind(int id, bool unit, double value)
+    {
+        if (id < 0)
+            return "literal";
+        if (id == 0 && !double.IsFinite(value))
+            return double.IsNaN(value) ? "nan" : "infinity";
+        if (id == 10)
+            return double.IsNegative(value) ? "minusSign" : "plusSign";
+        if (id == 8 && unit)
+            return "unit";
+        string[] kinds = ["integer", "fraction", "decimal", "exponentSeparator", "exponentMinusSign", "exponentInteger", "group", "currency", "percentSign", "permilleSign", "", "unit", "compact", "approximatelySign"];
+        if (id >= kinds.Length)
+            throw new ArgumentException("Unknown formatted number field");
+        return kinds[id];
+    }
+
+    public static string nativeFormatNumber(NativeNumber h, double value)
+    {
+        try
+        {
+            return IcuFormatted.Text(ResultValue(Format(h, value), "unumf"));
+        }
+        finally
+        {
+            GC.KeepAlive(h);
+        }
+    }
+
+    public static string nativeFormatRange(NativeNumber h, double start, double end)
+    {
+        try
+        {
+            return IcuFormatted.Text(ResultValue(Range(h, start, end), "unumrf"));
+        }
+        finally
+        {
+            GC.KeepAlive(h);
+        }
+    }
+
+    public static NativeParts nativeRender(NativeNumber h, double value, bool unit)
+    {
+        try
+        {
+            return Parts(Format(h, value), "unumf", value, value, unit ? "" : null);
+        }
+        finally
+        {
+            GC.KeepAlive(h);
+        }
+    }
+
+    public static NativeParts nativeRange(NativeNumber h, double start, double end, bool unit)
+    {
+        try
+        {
+            return Parts(Range(h, start, end), "unumrf", start, end, unit ? "" : null);
+        }
+        finally
+        {
+            GC.KeepAlive(h);
+        }
+    }
+
+    public static NativeParts nativeDecimal(intl_icu.NativeIntl service, string locale, string spec, string value)
+    {
+        using var h = new NativeNumber(locale, spec);
+        byte[] text = IcuLocale.Utf8(value);
+        int status = 0;
+        fixed (byte* p = text)
+            ((delegate* unmanaged[Cdecl]<nint, byte*, int, nint, int*, void> )HostIcu.Symbol("unumf_formatDecimal"))(h.Single, p, text.Length - 1, h.NumberResult, &status);
+        if (status > 0)
+            throw new ArgumentException("Formatting decimal");
+        double sign = value.StartsWith('-') ? -1 : 1;
+        return Parts(h.NumberResult, "unumf", sign, sign, null);
+    }
+}

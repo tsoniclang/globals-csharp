@@ -13,7 +13,13 @@ public static unsafe class intl_values
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (string locale in locales)
         {
-            string tag = IcuLocale.ToTag(intl_locale.nativeLocale(service, locale));
+            string tag;
+            try { tag = IcuLocale.ToTag(intl_locale.nativeLocale(service, locale)); }
+            catch (ArgumentException error)
+            {
+                // The public locale list distinguishes malformed tags from invalid options.
+                throw new ArgumentException("Invalid language tag", error);
+            }
             if (seen.Add(tag))
                 result.Add(tag);
         }

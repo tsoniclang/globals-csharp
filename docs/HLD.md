@@ -81,3 +81,5 @@ All native source files declare `tsonic.globals_csharp`. The package name determ
 Datagram connect and disconnect change the peer address on the same
 descriptor, preserving outstanding receives. A zero delay yields to the
 dispatcher before another batch of datagrams.
+
+Locale lists report malformed language tags separately from invalid options, following the common Intl contract.

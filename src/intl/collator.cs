@@ -4,6 +4,8 @@ using System.Text;
 
 public static unsafe class intl_collator
 {
+    private static readonly delegate* unmanaged[Cdecl]<nint, char*, int, char*, int, int> ucol_strcoll = (delegate* unmanaged[Cdecl]<nint, char*, int, char*, int, int> )HostIcu.Symbol("ucol_strcoll");
+
     public sealed class NativeCollator : IDisposable
     {
         internal nint Handle;
@@ -129,7 +131,7 @@ public static unsafe class intl_collator
             ObjectDisposedException.ThrowIf(handle.Handle == 0, handle);
             int result;
             fixed (char* pa = a, pb = b)
-                result = ((delegate* unmanaged[Cdecl]<nint, char*, int, char*, int, int> )HostIcu.Symbol("ucol_strcoll"))(handle.Handle, pa, a.Length, pb, b.Length);
+                result = ucol_strcoll(handle.Handle, pa, a.Length, pb, b.Length);
             return result;
         }
         finally

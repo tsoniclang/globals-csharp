@@ -5,6 +5,12 @@ using static intl_parts;
 
 public static unsafe class intl_dates
 {
+    private static readonly delegate* unmanaged[Cdecl]<nint, double, char*, int, nint, int*, int> udat_formatForFields = (delegate* unmanaged[Cdecl]<nint, double, char*, int, nint, int*, int> )HostIcu.Symbol("udat_formatForFields");
+    private static readonly delegate* unmanaged[Cdecl]<int*, nint> ufieldpositer_open = (delegate* unmanaged[Cdecl]<int*, nint> )HostIcu.Symbol("ufieldpositer_open");
+    private static readonly delegate* unmanaged[Cdecl]<nint, void> ufieldpositer_close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ufieldpositer_close");
+    private static readonly delegate* unmanaged[Cdecl]<nint, int*, int*, int> ufieldpositer_next = (delegate* unmanaged[Cdecl]<nint, int*, int*, int> )HostIcu.Symbol("ufieldpositer_next");
+    private static readonly delegate* unmanaged[Cdecl]<nint, double, double, nint, int*, void> udtitvfmt_formatToResult = (delegate* unmanaged[Cdecl]<nint, double, double, nint, int*, void> )HostIcu.Symbol("udtitvfmt_formatToResult");
+
     public sealed class NativeDate : IDisposable
     {
         internal nint Single, Pair;
@@ -141,16 +147,16 @@ public static unsafe class intl_dates
         try
         {
             ObjectDisposedException.ThrowIf(date.Single == 0, date);
-            var format = (delegate* unmanaged[Cdecl]<nint, double, char*, int, nint, int*, int> )HostIcu.Symbol("udat_formatForFields");
+            var format = udat_formatForFields;
             int status = 0, n = format(date.Single, Time(milliseconds), null, 0, 0, &status);
             IcuPatterns.Check(n, status, "Date");
             char[] buffer = new char[checked(n + 1)];
             status = 0;
-            nint cursor = ((delegate* unmanaged[Cdecl]<int*, nint> )HostIcu.Symbol("ufieldpositer_open"))(&status);
+            nint cursor = ufieldpositer_open(&status);
             if (status > 0 || cursor == 0)
             {
                 if (cursor != 0)
-                    ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ufieldpositer_close"))(cursor);
+                    ufieldpositer_close(cursor);
                 throw new ArgumentException("Date field allocation");
             }
 
@@ -159,7 +165,7 @@ public static unsafe class intl_dates
                 fixed (char* p = buffer)
                     n = format(date.Single, Time(milliseconds), p, buffer.Length, cursor, &status);
                 IcuPatterns.Check(n, status, "Formatting date");
-                var next = (delegate* unmanaged[Cdecl]<nint, int*, int*, int> )HostIcu.Symbol("ufieldpositer_next");
+                var next = ufieldpositer_next;
                 var fields = new List<IcuFormatted.Field>();
                 int start = 0, end = 0, id;
                 while ((id = next(cursor, &start, &end)) >= 0)
@@ -168,7 +174,7 @@ public static unsafe class intl_dates
             }
             finally
             {
-                ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ufieldpositer_close"))(cursor);
+                ufieldpositer_close(cursor);
             }
         }
         finally
@@ -186,7 +192,7 @@ public static unsafe class intl_dates
             try
             {
                 int status = 0;
-                ((delegate* unmanaged[Cdecl]<nint, double, double, nint, int*, void> )HostIcu.Symbol("udtitvfmt_formatToResult"))(date.Pair, Time(start), Time(end), result, &status);
+                udtitvfmt_formatToResult(date.Pair, Time(start), Time(end), result, &status);
                 if (status > 0)
                     throw new ArgumentException("Formatting date range");
                 nint value = intl_numbers.ResultValue(result, "udtitvfmt");

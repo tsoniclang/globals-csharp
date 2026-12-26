@@ -3,11 +3,19 @@ using System.Collections.Generic;
 
 internal static unsafe class IcuFormatted
 {
+    private static readonly delegate* unmanaged[Cdecl]<nint, int*, int*, char*> ufmtval_getString = (delegate* unmanaged[Cdecl]<nint, int*, int*, char*> )HostIcu.Symbol("ufmtval_getString");
+    private static readonly delegate* unmanaged[Cdecl]<int*, nint> ucfpos_open = (delegate* unmanaged[Cdecl]<int*, nint> )HostIcu.Symbol("ucfpos_open");
+    private static readonly delegate* unmanaged[Cdecl]<nint, void> ucfpos_close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ucfpos_close");
+    private static readonly delegate* unmanaged[Cdecl]<nint, nint, int*, byte> ufmtval_nextPosition = (delegate* unmanaged[Cdecl]<nint, nint, int*, byte> )HostIcu.Symbol("ufmtval_nextPosition");
+    private static readonly delegate* unmanaged[Cdecl]<nint, int*, int> ucfpos_getCategory = (delegate* unmanaged[Cdecl]<nint, int*, int> )HostIcu.Symbol("ucfpos_getCategory");
+    private static readonly delegate* unmanaged[Cdecl]<nint, int*, int> ucfpos_getField = (delegate* unmanaged[Cdecl]<nint, int*, int> )HostIcu.Symbol("ucfpos_getField");
+    private static readonly delegate* unmanaged[Cdecl]<nint, int*, int*, int*, void> ucfpos_getIndexes = (delegate* unmanaged[Cdecl]<nint, int*, int*, int*, void> )HostIcu.Symbol("ucfpos_getIndexes");
+
     internal readonly record struct Field(int Category, int Id, int Start, int End);
     internal static string Text(nint value)
     {
         int length = 0, status = 0;
-        char* p = ((delegate* unmanaged[Cdecl]<nint, int*, int*, char*> )HostIcu.Symbol("ufmtval_getString"))(value, &length, &status);
+        char* p = ufmtval_getString(value, &length, &status);
         if (status > 0 || length < 0 || p == null && length != 0)
             throw new ArgumentException("Reading formatted text");
         return length == 0 ? "" : new string (p, 0, length);
@@ -15,12 +23,12 @@ internal static unsafe class IcuFormatted
 
     internal static List<Field> Fields(nint value)
     {
-        var open = (delegate* unmanaged[Cdecl]<int*, nint> )HostIcu.Symbol("ucfpos_open");
-        var close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ucfpos_close");
-        var next = (delegate* unmanaged[Cdecl]<nint, nint, int*, byte> )HostIcu.Symbol("ufmtval_nextPosition");
-        var category = (delegate* unmanaged[Cdecl]<nint, int*, int> )HostIcu.Symbol("ucfpos_getCategory");
-        var field = (delegate* unmanaged[Cdecl]<nint, int*, int> )HostIcu.Symbol("ucfpos_getField");
-        var indexes = (delegate* unmanaged[Cdecl]<nint, int*, int*, int*, void> )HostIcu.Symbol("ucfpos_getIndexes");
+        var open = ucfpos_open;
+        var close = ucfpos_close;
+        var next = ufmtval_nextPosition;
+        var category = ucfpos_getCategory;
+        var field = ucfpos_getField;
+        var indexes = ucfpos_getIndexes;
         int status = 0;
         nint cursor = open(&status);
         if (status > 0 || cursor == 0)

@@ -4,6 +4,10 @@ using static intl_parts;
 
 public static unsafe class intl_numbers
 {
+    private static readonly delegate* unmanaged[Cdecl]<nint, double, nint, int*, void> unumf_formatDouble = (delegate* unmanaged[Cdecl]<nint, double, nint, int*, void> )HostIcu.Symbol("unumf_formatDouble");
+    private static readonly delegate* unmanaged[Cdecl]<nint, double, double, nint, int*, void> unumrf_formatDoubleRange = (delegate* unmanaged[Cdecl]<nint, double, double, nint, int*, void> )HostIcu.Symbol("unumrf_formatDoubleRange");
+    private static readonly delegate* unmanaged[Cdecl]<nint, byte*, int, nint, int*, void> unumf_formatDecimal = (delegate* unmanaged[Cdecl]<nint, byte*, int, nint, int*, void> )HostIcu.Symbol("unumf_formatDecimal");
+
     public sealed class NativeNumber : IDisposable
     {
         internal nint Single, Pair, NumberResult, RangeResult;
@@ -86,7 +90,7 @@ public static unsafe class intl_numbers
     {
         ObjectDisposedException.ThrowIf(h.Single == 0, h);
         int status = 0;
-        ((delegate* unmanaged[Cdecl]<nint, double, nint, int*, void> )HostIcu.Symbol("unumf_formatDouble"))(h.Single, number, h.NumberResult, &status);
+        unumf_formatDouble(h.Single, number, h.NumberResult, &status);
         if (status > 0)
             throw new ArgumentException("Formatting number");
         return h.NumberResult;
@@ -98,7 +102,7 @@ public static unsafe class intl_numbers
         if (double.IsNaN(start) || double.IsNaN(end))
             throw new ArgumentException("NaN range endpoint");
         int status = 0;
-        ((delegate* unmanaged[Cdecl]<nint, double, double, nint, int*, void> )HostIcu.Symbol("unumrf_formatDoubleRange"))(h.Pair, start, end, h.RangeResult, &status);
+        unumrf_formatDoubleRange(h.Pair, start, end, h.RangeResult, &status);
         if (status > 0)
             throw new ArgumentException("Formatting range");
         return h.RangeResult;
@@ -238,7 +242,7 @@ public static unsafe class intl_numbers
         byte[] text = IcuLocale.Utf8(value);
         int status = 0;
         fixed (byte* p = text)
-            ((delegate* unmanaged[Cdecl]<nint, byte*, int, nint, int*, void> )HostIcu.Symbol("unumf_formatDecimal"))(h.Single, p, text.Length - 1, h.NumberResult, &status);
+            unumf_formatDecimal(h.Single, p, text.Length - 1, h.NumberResult, &status);
         if (status > 0)
             throw new ArgumentException("Formatting decimal");
         double sign = value.StartsWith('-') ? -1 : 1;

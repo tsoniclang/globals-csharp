@@ -4,14 +4,14 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using static intl_parts;
 
-public static unsafe class intl_dates
+public static class intl_dates
 {
-    private static readonly delegate* unmanaged[Cdecl]<nint, int*, nint> udtitvfmt_resultAsValue = (delegate* unmanaged[Cdecl]<nint, int*, nint>)HostIcu.Symbol("udtitvfmt_resultAsValue");
-    private static readonly delegate* unmanaged[Cdecl]<nint, double, char*, int, nint, int*, int> udat_formatForFields = (delegate* unmanaged[Cdecl]<nint, double, char*, int, nint, int*, int> )HostIcu.Symbol("udat_formatForFields");
-    private static readonly delegate* unmanaged[Cdecl]<int*, nint> ufieldpositer_open = (delegate* unmanaged[Cdecl]<int*, nint> )HostIcu.Symbol("ufieldpositer_open");
-    private static readonly delegate* unmanaged[Cdecl]<nint, void> ufieldpositer_close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ufieldpositer_close");
-    private static readonly delegate* unmanaged[Cdecl]<nint, int*, int*, int> ufieldpositer_next = (delegate* unmanaged[Cdecl]<nint, int*, int*, int> )HostIcu.Symbol("ufieldpositer_next");
-    private static readonly delegate* unmanaged[Cdecl]<nint, double, double, nint, int*, void> udtitvfmt_formatToResult = (delegate* unmanaged[Cdecl]<nint, double, double, nint, int*, void> )HostIcu.Symbol("udtitvfmt_formatToResult");
+    private unsafe static readonly delegate* unmanaged[Cdecl]<nint, int*, nint> udtitvfmt_resultAsValue = (delegate* unmanaged[Cdecl]<nint, int*, nint>)HostIcu.Symbol("udtitvfmt_resultAsValue");
+    private unsafe static readonly delegate* unmanaged[Cdecl]<nint, double, char*, int, nint, int*, int> udat_formatForFields = (delegate* unmanaged[Cdecl]<nint, double, char*, int, nint, int*, int> )HostIcu.Symbol("udat_formatForFields");
+    private unsafe static readonly delegate* unmanaged[Cdecl]<int*, nint> ufieldpositer_open = (delegate* unmanaged[Cdecl]<int*, nint> )HostIcu.Symbol("ufieldpositer_open");
+    private unsafe static readonly delegate* unmanaged[Cdecl]<nint, void> ufieldpositer_close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ufieldpositer_close");
+    private unsafe static readonly delegate* unmanaged[Cdecl]<nint, int*, int*, int> ufieldpositer_next = (delegate* unmanaged[Cdecl]<nint, int*, int*, int> )HostIcu.Symbol("ufieldpositer_next");
+    private unsafe static readonly delegate* unmanaged[Cdecl]<nint, double, double, nint, int*, void> udtitvfmt_formatToResult = (delegate* unmanaged[Cdecl]<nint, double, double, nint, int*, void> )HostIcu.Symbol("udtitvfmt_formatToResult");
 
     public sealed class NativeDate : IDisposable
     {
@@ -24,29 +24,32 @@ public static unsafe class intl_dates
             Zone = IcuPatterns.Zone(zone);
             byte[] id = IcuLocale.Utf8(locale);
             string pattern = skeleton.Length == 0 ? "" : IcuPatterns.Best(locale, skeleton);
-            var open = (delegate* unmanaged[Cdecl]<int, int, byte*, char*, int, char*, int, int*, nint> )HostIcu.Symbol("udat_open");
-            int status = 0;
-            try
+            unsafe
             {
-                fixed (byte* p = id)
-                fixed (char* tz = Zone, fmt = pattern)
-                    Single = open(skeleton.Length == 0 ? IcuPatterns.Style(time) : -2, skeleton.Length == 0 ? IcuPatterns.Style(date) : -2, p, tz, Zone.Length, skeleton.Length == 0 ? null : fmt, pattern.Length, &status);
-                if (status > 0 || Single == 0)
-                    throw intl_icu.Invalid("Date format");
-                pattern = IcuPatterns.Pattern(Single);
-                Cycle = IcuPatterns.Cycle(pattern);
-                string interval = IcuPatterns.Skeleton(pattern);
-                status = 0;
-                fixed (byte* p = id)
-                fixed (char* tz = Zone, sk = interval)
-                    Pair = ((delegate* unmanaged[Cdecl]<byte*, char*, int, char*, int, int*, nint> )HostIcu.Symbol("udtitvfmt_open"))(p, sk, interval.Length, tz, Zone.Length, &status);
-                if (status > 0 || Pair == 0)
-                    throw intl_icu.Invalid("Date interval");
-            }
-            catch
-            {
-                Dispose();
-                throw;
+                var open = (delegate* unmanaged[Cdecl]<int, int, byte*, char*, int, char*, int, int*, nint> )HostIcu.Symbol("udat_open");
+                int status = 0;
+                try
+                {
+                    fixed (byte* p = id)
+                    fixed (char* tz = Zone, fmt = pattern)
+                        Single = open(skeleton.Length == 0 ? IcuPatterns.Style(time) : -2, skeleton.Length == 0 ? IcuPatterns.Style(date) : -2, p, tz, Zone.Length, skeleton.Length == 0 ? null : fmt, pattern.Length, &status);
+                    if (status > 0 || Single == 0)
+                        throw intl_icu.Invalid("Date format");
+                    pattern = IcuPatterns.Pattern(Single);
+                    Cycle = IcuPatterns.Cycle(pattern);
+                    string interval = IcuPatterns.Skeleton(pattern);
+                    status = 0;
+                    fixed (byte* p = id)
+                    fixed (char* tz = Zone, sk = interval)
+                        Pair = ((delegate* unmanaged[Cdecl]<byte*, char*, int, char*, int, int*, nint> )HostIcu.Symbol("udtitvfmt_open"))(p, sk, interval.Length, tz, Zone.Length, &status);
+                    if (status > 0 || Pair == 0)
+                        throw intl_icu.Invalid("Date interval");
+                }
+                catch
+                {
+                    Dispose();
+                    throw;
+                }
             }
         }
 
@@ -70,18 +73,21 @@ public static unsafe class intl_dates
         try
         {
             ObjectDisposedException.ThrowIf(date.Single == 0, date);
-            nint calendar = ((delegate* unmanaged[Cdecl]<nint, nint> )HostIcu.Symbol("udat_getCalendar"))(date.Single);
-            int status = 0;
-            nint value = ((delegate* unmanaged[Cdecl]<nint, int*, nint> )HostIcu.Symbol("ucal_getType"))(calendar, &status);
-            if (status > 0 || value == 0)
-                throw intl_icu.Invalid("Calendar type");
-            string name = Marshal.PtrToStringUTF8(value)!;
-            return name switch
+            unsafe
             {
-                "gregorian" => "gregory",
-                "ethiopic-amete-alem" => "ethioaa",
-                _ => name
-            };
+                nint calendar = ((delegate* unmanaged[Cdecl]<nint, nint> )HostIcu.Symbol("udat_getCalendar"))(date.Single);
+                int status = 0;
+                nint value = ((delegate* unmanaged[Cdecl]<nint, int*, nint> )HostIcu.Symbol("ucal_getType"))(calendar, &status);
+                if (status > 0 || value == 0)
+                    throw intl_icu.Invalid("Calendar type");
+                string name = Marshal.PtrToStringUTF8(value)!;
+                return name switch
+                {
+                    "gregorian" => "gregory",
+                    "ethiopic-amete-alem" => "ethioaa",
+                    _ => name
+                };
+            }
         }
         finally
         {
@@ -149,34 +155,37 @@ public static unsafe class intl_dates
         try
         {
             ObjectDisposedException.ThrowIf(date.Single == 0, date);
-            var format = udat_formatForFields;
-            int status = 0, n = format(date.Single, Time(milliseconds), null, 0, 0, &status);
-            IcuPatterns.Check(n, status, "Date");
-            char[] buffer = new char[checked(n + 1)];
-            status = 0;
-            nint cursor = ufieldpositer_open(&status);
-            if (status > 0 || cursor == 0)
+            unsafe
             {
-                if (cursor != 0)
-                    ufieldpositer_close(cursor);
-                throw intl_icu.Invalid("Date field allocation");
-            }
+                var format = udat_formatForFields;
+                int status = 0, n = format(date.Single, Time(milliseconds), null, 0, 0, &status);
+                IcuPatterns.Check(n, status, "Date");
+                char[] buffer = new char[checked(n + 1)];
+                status = 0;
+                nint cursor = ufieldpositer_open(&status);
+                if (status > 0 || cursor == 0)
+                {
+                    if (cursor != 0)
+                        ufieldpositer_close(cursor);
+                    throw intl_icu.Invalid("Date field allocation");
+                }
 
-            try
-            {
-                fixed (char* p = buffer)
-                    n = format(date.Single, Time(milliseconds), p, buffer.Length, cursor, &status);
-                IcuPatterns.Check(n, status, "Formatting date");
-                var next = ufieldpositer_next;
-                var fields = new List<IcuFormatted.Field>();
-                int start = 0, end = 0, id;
-                while ((id = next(cursor, &start, &end)) >= 0)
-                    fields.Add(new(1, id, start, end));
-                return Parts(new string (buffer, 0, n), fields, false);
-            }
-            finally
-            {
-                ufieldpositer_close(cursor);
+                try
+                {
+                    fixed (char* p = buffer)
+                        n = format(date.Single, Time(milliseconds), p, buffer.Length, cursor, &status);
+                    IcuPatterns.Check(n, status, "Formatting date");
+                    var next = ufieldpositer_next;
+                    var fields = new List<IcuFormatted.Field>();
+                    int start = 0, end = 0, id;
+                    while ((id = next(cursor, &start, &end)) >= 0)
+                        fields.Add(new(1, id, start, end));
+                    return Parts(new string (buffer, 0, n), fields, false);
+                }
+                finally
+                {
+                    ufieldpositer_close(cursor);
+                }
             }
         }
         finally
@@ -194,11 +203,14 @@ public static unsafe class intl_dates
             try
             {
                 int status = 0;
-                udtitvfmt_formatToResult(date.Pair, Time(start), Time(end), result, &status);
+                unsafe { udtitvfmt_formatToResult(date.Pair, Time(start), Time(end), result, &status); }
                 if (status > 0)
                     throw intl_icu.Invalid("Formatting date range");
-                nint value = IcuFormatted.Value(result, udtitvfmt_resultAsValue);
-                return Parts(IcuFormatted.Text(value), IcuFormatted.Fields(value), true);
+                unsafe
+                {
+                    nint value = IcuFormatted.Value(result, udtitvfmt_resultAsValue);
+                    return Parts(IcuFormatted.Text(value), IcuFormatted.Fields(value), true);
+                }
             }
             finally
             {

@@ -2,7 +2,7 @@ namespace tsonic.globals_csharp;
 using System;
 using System.Runtime.InteropServices;
 
-public static unsafe class intl_plurals
+public static class intl_plurals
 {
     public sealed class NativePlural : IDisposable
     {
@@ -32,8 +32,11 @@ public static unsafe class intl_plurals
         byte[] id = IcuLocale.Utf8(locale);
         int status = 0;
         nint rules;
-        fixed (byte* p = id)
-            rules = ((delegate* unmanaged[Cdecl]<byte*, int, int*, nint> )HostIcu.Symbol("uplrules_openForType"))(p, type == "ordinal" ? 1 : 0, &status);
+        unsafe
+        {
+            fixed (byte* p = id)
+                rules = ((delegate* unmanaged[Cdecl]<byte*, int, int*, nint> )HostIcu.Symbol("uplrules_openForType"))(p, type == "ordinal" ? 1 : 0, &status);
+        }
         if (status > 0 || rules == 0)
         {
             intl_numbers.Close(ref rules, "uplrules_close");
@@ -54,17 +57,20 @@ public static unsafe class intl_plurals
     private static string Select(NativePlural handle, nint result, string operation)
     {
         ObjectDisposedException.ThrowIf(handle.Rules == 0, handle);
-        var read = (delegate* unmanaged[Cdecl]<nint, nint, char*, int, int*, int> )HostIcu.Symbol(operation);
-        int status = 0, n = read(handle.Rules, result, null, 0, &status);
-        if (n < 0 || status > 0 && status != 15)
-            throw intl_icu.Invalid("Plural category");
-        char[] output = new char[checked(n + 1)];
-        status = 0;
-        fixed (char* p = output)
-            n = read(handle.Rules, result, p, output.Length, &status);
-        if (status > 0 || n < 0 || n > output.Length)
-            throw intl_icu.Invalid("Plural category");
-        return new string (output, 0, n);
+        unsafe
+        {
+            var read = (delegate* unmanaged[Cdecl]<nint, nint, char*, int, int*, int> )HostIcu.Symbol(operation);
+            int status = 0, n = read(handle.Rules, result, null, 0, &status);
+            if (n < 0 || status > 0 && status != 15)
+                throw intl_icu.Invalid("Plural category");
+            char[] output = new char[checked(n + 1)];
+            status = 0;
+            fixed (char* p = output)
+                n = read(handle.Rules, result, p, output.Length, &status);
+            if (status > 0 || n < 0 || n > output.Length)
+                throw intl_icu.Invalid("Plural category");
+            return new string (output, 0, n);
+        }
     }
 
     public static string nativeSelect(NativePlural handle, double value)
@@ -93,70 +99,76 @@ public static unsafe class intl_plurals
 
     public static string nativePluralLocale(intl_icu.NativeIntl service, string locale)
     {
-        var open = (delegate* unmanaged[Cdecl]<byte*, byte*, int*, nint> )HostIcu.Symbol("ures_openDirect");
-        var child = (delegate* unmanaged[Cdecl]<nint, byte*, nint, int*, nint> )HostIcu.Symbol("ures_getByKey");
-        var close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ures_close");
-        byte[] bundle = IcuLocale.Utf8("plurals"), key = IcuLocale.Utf8("locales");
-        int status = 0;
-        nint root;
-        fixed (byte* p = bundle)
-            root = open(null, p, &status);
-        if (status > 0 || root == 0)
+        unsafe
         {
-            if (root != 0)
-                close(root);
-            throw intl_icu.Invalid("Plural rules resource");
-        }
-
-        try
-        {
-            nint locales;
-            fixed (byte* p = key)
-                locales = child(root, p, 0, &status);
-            if (status > 0 || locales == 0)
+            var open = (delegate* unmanaged[Cdecl]<byte*, byte*, int*, nint> )HostIcu.Symbol("ures_openDirect");
+            var child = (delegate* unmanaged[Cdecl]<nint, byte*, nint, int*, nint> )HostIcu.Symbol("ures_getByKey");
+            var close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ures_close");
+            byte[] bundle = IcuLocale.Utf8("plurals"), key = IcuLocale.Utf8("locales");
+            int status = 0;
+            nint root;
+            fixed (byte* p = bundle)
+                root = open(null, p, &status);
+            if (status > 0 || root == 0)
             {
-                if (locales != 0)
-                    close(locales);
-                throw intl_icu.Invalid("Plural locales");
+                if (root != 0)
+                    close(root);
+                throw intl_icu.Invalid("Plural rules resource");
             }
 
             try
             {
-                return Resolve(locales, locale);
+                nint locales;
+                fixed (byte* p = key)
+                    locales = child(root, p, 0, &status);
+                if (status > 0 || locales == 0)
+                {
+                    if (locales != 0)
+                        close(locales);
+                    throw intl_icu.Invalid("Plural locales");
+                }
+
+                try
+                {
+                    return Resolve(locales, locale);
+                }
+                finally
+                {
+                    close(locales);
+                }
             }
             finally
             {
-                close(locales);
+                close(root);
             }
-        }
-        finally
-        {
-            close(root);
         }
     }
 
     private static string Resolve(nint locales, string locale)
     {
         int status;
-        var child = (delegate* unmanaged[Cdecl]<nint, byte*, nint, int*, nint> )HostIcu.Symbol("ures_getByKey");
-        var close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ures_close");
-        string id = IcuLocale.ToId(locale);
-        while (id.Length != 0)
+        unsafe
         {
-            byte[] text = IcuLocale.Utf8(id);
-            nint found;
-            status = 0;
-            fixed (byte* p = text)
-                found = child(locales, p, 0, &status);
-            if (found != 0)
+            var child = (delegate* unmanaged[Cdecl]<nint, byte*, nint, int*, nint> )HostIcu.Symbol("ures_getByKey");
+            var close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ures_close");
+            string id = IcuLocale.ToId(locale);
+            while (id.Length != 0)
             {
-                close(found);
-                return IcuLocale.ToTag(id);
-            }
+                byte[] text = IcuLocale.Utf8(id);
+                nint found;
+                status = 0;
+                fixed (byte* p = text)
+                    found = child(locales, p, 0, &status);
+                if (found != 0)
+                {
+                    close(found);
+                    return IcuLocale.ToTag(id);
+                }
 
-            if (status != 2 && status > 0)
-                throw intl_icu.Invalid("Plural locale");
-            id = IcuLocale.Text("uloc_getParent", id);
+                if (status != 2 && status > 0)
+                    throw intl_icu.Invalid("Plural locale");
+                id = IcuLocale.Text("uloc_getParent", id);
+            }
         }
 
         return locale;

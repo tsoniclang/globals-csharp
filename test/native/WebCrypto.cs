@@ -71,6 +71,8 @@ internal static class WebCryptoProbe
             byte[] vector = new byte[mode.Item2];
             vector[^1] = 255;
             var settings = nativeCipher(mode.Item1, vector, [1], mode.Item3);
+            var empty = await cipherBytes(settings, key, [], true);
+            if ((await cipherBytes(settings, key, empty, false)).Length != 0) throw new Exception("empty " + mode.Item1);
             byte[] data = RandomNumberGenerator.GetBytes(35);
             byte[] cipher = await cipherBytes(settings, key, data, true);
             byte[] plain = await cipherBytes(settings, key, cipher, false);

@@ -4,12 +4,12 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using static CryptoEvpNative;
 
-internal static unsafe partial class CryptoEvpNative
+internal static partial class CryptoEvpNative
 {
     [LibraryImport(Library)] internal static partial void EVP_CIPHER_CTX_set_flags(nint ctx, int flags);
 }
 
-internal static unsafe partial class CryptoEvp
+internal static partial class CryptoEvp
 {
     // .NET's EncryptKeyWrapPadded uses RFC 5649. Web Crypto needs RFC 3394.
     internal static byte[] Wrap(ReadOnlySpan<byte> key, ReadOnlySpan<byte> data, bool encrypt)
@@ -25,14 +25,16 @@ internal static unsafe partial class CryptoEvp
             ctx = EVP_CIPHER_CTX_new();
             if (ctx == 0) throw Error("EVP_CIPHER_CTX_new");
             EVP_CIPHER_CTX_set_flags(ctx, 1);
-            fixed (byte* k = key)
-                Check(EVP_CipherInit_ex(ctx, cipher, 0, k, null, encrypt ? 1 : 0), "AES-KW initialization");
+            unsafe
+            {
+                fixed (byte* k = key)
+                    Check(EVP_CipherInit_ex(ctx, cipher, 0, k, null, encrypt ? 1 : 0), "AES-KW initialization");
+            }
             result = new byte[checked(data.Length + (encrypt ? 8 : -8))];
             int written, count;
-            fixed (byte* source = data, dest = result)
-                Check(EVP_CipherUpdate(ctx, dest, &written, source, data.Length), "AES-KW update");
-            byte* tail = stackalloc byte[16];
-            Check(EVP_CipherFinal_ex(ctx, tail, &count), "AES-KW finalization");
+            Check(EVP_CipherUpdate(ctx, result, out written, data, data.Length), "AES-KW update");
+            Span<byte> tail = stackalloc byte[16];
+            Check(EVP_CipherFinal_ex(ctx, tail, out count), "AES-KW finalization");
             if (written != result.Length || count != 0) throw new CryptographicException("Invalid wrapped size");
             return result;
         }

@@ -3,9 +3,9 @@ using System;
 using System.Runtime.InteropServices;
 using System.Text;
 
-public static unsafe class intl_collator
+public static class intl_collator
 {
-    private static readonly delegate* unmanaged[Cdecl]<nint, char*, int, char*, int, int> ucol_strcoll = (delegate* unmanaged[Cdecl]<nint, char*, int, char*, int, int> )HostIcu.Symbol("ucol_strcoll");
+    private unsafe static readonly delegate* unmanaged[Cdecl]<nint, char*, int, char*, int, int> ucol_strcoll = (delegate* unmanaged[Cdecl]<nint, char*, int, char*, int, int> )HostIcu.Symbol("ucol_strcoll");
 
     public sealed class NativeCollator : IDisposable
     {
@@ -26,7 +26,7 @@ public static unsafe class intl_collator
         {
             if (Handle != 0)
             {
-                ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ucol_close"))(Handle);
+                unsafe { ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ucol_close"))(Handle); }
                 Handle = 0;
             }
 
@@ -39,10 +39,13 @@ public static unsafe class intl_collator
             {
                 ObjectDisposedException.ThrowIf(Handle == 0, this);
                 int status = 0;
-                int value = ((delegate* unmanaged[Cdecl]<nint, int, int*, int> )HostIcu.Symbol("ucol_getAttribute"))(Handle, name, &status);
-                if (status > 0)
-                    throw intl_icu.Invalid("Reading a collation setting");
-                return value;
+                unsafe
+                {
+                    int value = ((delegate* unmanaged[Cdecl]<nint, int, int*, int> )HostIcu.Symbol("ucol_getAttribute"))(Handle, name, &status);
+                    if (status > 0)
+                        throw intl_icu.Invalid("Reading a collation setting");
+                    return value;
+                }
             }
             finally
             {
@@ -61,12 +64,18 @@ public static unsafe class intl_collator
         byte[] name = IcuLocale.Utf8(id);
         int status = 0;
         nint result;
-        fixed (byte* p = name)
-            result = ((delegate* unmanaged[Cdecl]<byte*, int*, nint> )HostIcu.Symbol("ucol_open"))(p, &status);
+        unsafe
+        {
+            fixed (byte* p = name)
+                result = ((delegate* unmanaged[Cdecl]<byte*, int*, nint> )HostIcu.Symbol("ucol_open"))(p, &status);
+        }
         if (status > 0 || result == 0)
         {
-            if (result != 0)
-                ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ucol_close"))(result);
+            unsafe
+            {
+                if (result != 0)
+                    ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ucol_close"))(result);
+            }
             throw intl_icu.Invalid("Invalid collation");
         }
 
@@ -78,19 +87,22 @@ public static unsafe class intl_collator
         try
         {
             ObjectDisposedException.ThrowIf(handle.Handle == 0, handle);
-            var set = (delegate* unmanaged[Cdecl]<nint, int, int, int*, void> )HostIcu.Symbol("ucol_setAttribute");
-            int status = 0;
-            set(handle.Handle, 5, sensitivity == "variant" ? 2 : sensitivity == "accent" ? 1 : 0, &status);
-            set(handle.Handle, 3, sensitivity == "case" ? 17 : 16, &status);
-            set(handle.Handle, 4, 17, &status);
-            if (numeric.HasValue)
-                set(handle.Handle, 7, numeric.Value ? 17 : 16, &status);
-            if (punctuation.HasValue)
-                set(handle.Handle, 1, punctuation.Value ? 20 : 21, &status);
-            if (first is not null)
-                set(handle.Handle, 2, first == "upper" ? 25 : first == "lower" ? 24 : 16, &status);
-            if (status > 0)
-                throw intl_icu.Invalid("Invalid collation settings");
+            unsafe
+            {
+                var set = (delegate* unmanaged[Cdecl]<nint, int, int, int*, void> )HostIcu.Symbol("ucol_setAttribute");
+                int status = 0;
+                set(handle.Handle, 5, sensitivity == "variant" ? 2 : sensitivity == "accent" ? 1 : 0, &status);
+                set(handle.Handle, 3, sensitivity == "case" ? 17 : 16, &status);
+                set(handle.Handle, 4, 17, &status);
+                if (numeric.HasValue)
+                    set(handle.Handle, 7, numeric.Value ? 17 : 16, &status);
+                if (punctuation.HasValue)
+                    set(handle.Handle, 1, punctuation.Value ? 20 : 21, &status);
+                if (first is not null)
+                    set(handle.Handle, 2, first == "upper" ? 25 : first == "lower" ? 24 : 16, &status);
+                if (status > 0)
+                    throw intl_icu.Invalid("Invalid collation settings");
+            }
         }
         finally
         {
@@ -112,12 +124,15 @@ public static unsafe class intl_collator
         {
             ObjectDisposedException.ThrowIf(handle.Handle == 0, handle);
             int status = 0;
-            nint p = ((delegate* unmanaged[Cdecl]<nint, int, int*, nint> )HostIcu.Symbol("ucol_getLocaleByType"))(handle.Handle, 1, &status);
-            if (status > 0)
-                throw intl_icu.Invalid("Collation locale");
-            string? locale = Marshal.PtrToStringUTF8(p);
-            string? key = locale is null ? null : intl_locale.nativeKeyword(handle.Service, locale, "co");
-            return key is null or "search" or "standard" ? "default" : key;
+            unsafe
+            {
+                nint p = ((delegate* unmanaged[Cdecl]<nint, int, int*, nint> )HostIcu.Symbol("ucol_getLocaleByType"))(handle.Handle, 1, &status);
+                if (status > 0)
+                    throw intl_icu.Invalid("Collation locale");
+                string? locale = Marshal.PtrToStringUTF8(p);
+                string? key = locale is null ? null : intl_locale.nativeKeyword(handle.Service, locale, "co");
+                return key is null or "search" or "standard" ? "default" : key;
+            }
         }
         finally
         {
@@ -131,8 +146,11 @@ public static unsafe class intl_collator
         {
             ObjectDisposedException.ThrowIf(handle.Handle == 0, handle);
             int result;
-            fixed (char* pa = a, pb = b)
-                result = ucol_strcoll(handle.Handle, pa, a.Length, pb, b.Length);
+            unsafe
+            {
+                fixed (char* pa = a, pb = b)
+                    result = ucol_strcoll(handle.Handle, pa, a.Length, pb, b.Length);
+            }
             return result;
         }
         finally

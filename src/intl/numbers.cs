@@ -3,13 +3,13 @@ using System;
 using System.Collections.Generic;
 using static intl_parts;
 
-public static unsafe class intl_numbers
+public static class intl_numbers
 {
-    private static readonly delegate* unmanaged[Cdecl]<nint, int*, nint> unumf_resultAsValue = (delegate* unmanaged[Cdecl]<nint, int*, nint>)HostIcu.Symbol("unumf_resultAsValue");
-    private static readonly delegate* unmanaged[Cdecl]<nint, int*, nint> unumrf_resultAsValue = (delegate* unmanaged[Cdecl]<nint, int*, nint>)HostIcu.Symbol("unumrf_resultAsValue");
-    private static readonly delegate* unmanaged[Cdecl]<nint, double, nint, int*, void> unumf_formatDouble = (delegate* unmanaged[Cdecl]<nint, double, nint, int*, void> )HostIcu.Symbol("unumf_formatDouble");
-    private static readonly delegate* unmanaged[Cdecl]<nint, double, double, nint, int*, void> unumrf_formatDoubleRange = (delegate* unmanaged[Cdecl]<nint, double, double, nint, int*, void> )HostIcu.Symbol("unumrf_formatDoubleRange");
-    private static readonly delegate* unmanaged[Cdecl]<nint, byte*, int, nint, int*, void> unumf_formatDecimal = (delegate* unmanaged[Cdecl]<nint, byte*, int, nint, int*, void> )HostIcu.Symbol("unumf_formatDecimal");
+    private unsafe static readonly delegate* unmanaged[Cdecl]<nint, int*, nint> unumf_resultAsValue = (delegate* unmanaged[Cdecl]<nint, int*, nint>)HostIcu.Symbol("unumf_resultAsValue");
+    private unsafe static readonly delegate* unmanaged[Cdecl]<nint, int*, nint> unumrf_resultAsValue = (delegate* unmanaged[Cdecl]<nint, int*, nint>)HostIcu.Symbol("unumrf_resultAsValue");
+    private unsafe static readonly delegate* unmanaged[Cdecl]<nint, double, nint, int*, void> unumf_formatDouble = (delegate* unmanaged[Cdecl]<nint, double, nint, int*, void> )HostIcu.Symbol("unumf_formatDouble");
+    private unsafe static readonly delegate* unmanaged[Cdecl]<nint, double, double, nint, int*, void> unumrf_formatDoubleRange = (delegate* unmanaged[Cdecl]<nint, double, double, nint, int*, void> )HostIcu.Symbol("unumrf_formatDoubleRange");
+    private unsafe static readonly delegate* unmanaged[Cdecl]<nint, byte*, int, nint, int*, void> unumf_formatDecimal = (delegate* unmanaged[Cdecl]<nint, byte*, int, nint, int*, void> )HostIcu.Symbol("unumf_formatDecimal");
 
     public sealed class NativeNumber : IDisposable
     {
@@ -20,16 +20,19 @@ public static unsafe class intl_numbers
             int status = 0;
             try
             {
-                fixed (char* pattern = skeleton)
-                fixed (byte* name = id)
+                unsafe
                 {
-                    Single = ((delegate* unmanaged[Cdecl]<char*, int, byte*, int*, nint> )HostIcu.Symbol("unumf_openForSkeletonAndLocale"))(pattern, skeleton.Length, name, &status);
-                    if (status > 0 || Single == 0)
-                        throw intl_icu.Invalid("Invalid number format " + skeleton);
-                    status = 0;
-                    Pair = ((delegate* unmanaged[Cdecl]<char*, int, int, int, byte*, nint, int*, nint> )HostIcu.Symbol("unumrf_openForSkeletonWithCollapseAndIdentityFallback"))(pattern, skeleton.Length, 0, 2, name, 0, &status);
-                    if (status > 0 || Pair == 0)
-                        throw intl_icu.Invalid("Invalid number format " + skeleton);
+                    fixed (char* pattern = skeleton)
+                    fixed (byte* name = id)
+                    {
+                        Single = ((delegate* unmanaged[Cdecl]<char*, int, byte*, int*, nint> )HostIcu.Symbol("unumf_openForSkeletonAndLocale"))(pattern, skeleton.Length, name, &status);
+                        if (status > 0 || Single == 0)
+                            throw intl_icu.Invalid("Invalid number format " + skeleton);
+                        status = 0;
+                        Pair = ((delegate* unmanaged[Cdecl]<char*, int, int, int, byte*, nint, int*, nint> )HostIcu.Symbol("unumrf_openForSkeletonWithCollapseAndIdentityFallback"))(pattern, skeleton.Length, 0, 2, name, 0, &status);
+                        if (status > 0 || Pair == 0)
+                            throw intl_icu.Invalid("Invalid number format " + skeleton);
+                    }
                 }
 
                 NumberResult = OpenResult("unumf");
@@ -61,7 +64,7 @@ public static unsafe class intl_numbers
     {
         if (handle != 0)
         {
-            ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol(symbol))(handle);
+            unsafe { ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol(symbol))(handle); }
             handle = 0;
         }
     }
@@ -69,22 +72,25 @@ public static unsafe class intl_numbers
     internal static nint OpenResult(string prefix)
     {
         int status = 0;
-        nint result = ((delegate* unmanaged[Cdecl]<int*, nint> )HostIcu.Symbol(prefix + "_openResult"))(&status);
-        if (status > 0 || result == 0)
+        unsafe
         {
-            if (result != 0)
-                Close(ref result, prefix + "_closeResult");
-            throw intl_icu.Invalid("Formatted result allocation");
-        }
+            nint result = ((delegate* unmanaged[Cdecl]<int*, nint> )HostIcu.Symbol(prefix + "_openResult"))(&status);
+            if (status > 0 || result == 0)
+            {
+                if (result != 0)
+                    Close(ref result, prefix + "_closeResult");
+                throw intl_icu.Invalid("Formatted result allocation");
+            }
 
-        return result;
+            return result;
+        }
     }
 
     internal static nint Format(NativeNumber h, double number)
     {
         ObjectDisposedException.ThrowIf(h.Single == 0, h);
         int status = 0;
-        unumf_formatDouble(h.Single, number, h.NumberResult, &status);
+        unsafe { unumf_formatDouble(h.Single, number, h.NumberResult, &status); }
         if (status > 0)
             throw intl_icu.Invalid("Formatting number");
         return h.NumberResult;
@@ -96,7 +102,7 @@ public static unsafe class intl_numbers
         if (double.IsNaN(start) || double.IsNaN(end))
             throw intl_icu.Invalid("NaN range endpoint");
         int status = 0;
-        unumrf_formatDoubleRange(h.Pair, start, end, h.RangeResult, &status);
+        unsafe { unumrf_formatDoubleRange(h.Pair, start, end, h.RangeResult, &status); }
         if (status > 0)
             throw intl_icu.Invalid("Formatting range");
         return h.RangeResult;
@@ -106,12 +112,15 @@ public static unsafe class intl_numbers
     public static int nativeCurrencyDigits(intl_icu.NativeIntl service, string code)
     {
         int status = 0;
-        fixed (char* name = (code + "\0"))
+        unsafe
         {
-            int n = ((delegate* unmanaged[Cdecl]<char*, int*, int> )HostIcu.Symbol("ucurr_getDefaultFractionDigits"))(name, &status);
-            if (status > 0)
-                throw intl_icu.Invalid("Currency precision");
-            return n;
+            fixed (char* name = (code + "\0"))
+            {
+                int n = ((delegate* unmanaged[Cdecl]<char*, int*, int> )HostIcu.Symbol("ucurr_getDefaultFractionDigits"))(name, &status);
+                if (status > 0)
+                    throw intl_icu.Invalid("Currency precision");
+                return n;
+            }
         }
     }
 
@@ -185,7 +194,7 @@ public static unsafe class intl_numbers
     {
         try
         {
-            return IcuFormatted.Text(IcuFormatted.Value(Format(h, value), unumf_resultAsValue));
+            unsafe { return IcuFormatted.Text(IcuFormatted.Value(Format(h, value), unumf_resultAsValue)); }
         }
         finally
         {
@@ -197,7 +206,7 @@ public static unsafe class intl_numbers
     {
         try
         {
-            return IcuFormatted.Text(IcuFormatted.Value(Range(h, start, end), unumrf_resultAsValue));
+            unsafe { return IcuFormatted.Text(IcuFormatted.Value(Range(h, start, end), unumrf_resultAsValue)); }
         }
         finally
         {
@@ -209,7 +218,7 @@ public static unsafe class intl_numbers
     {
         try
         {
-            return Parts(IcuFormatted.Value(Format(h, value), unumf_resultAsValue), false, value, value, unit ? "" : null);
+            unsafe { return Parts(IcuFormatted.Value(Format(h, value), unumf_resultAsValue), false, value, value, unit ? "" : null); }
         }
         finally
         {
@@ -221,7 +230,7 @@ public static unsafe class intl_numbers
     {
         try
         {
-            return Parts(IcuFormatted.Value(Range(h, start, end), unumrf_resultAsValue), true, start, end, unit ? "" : null);
+            unsafe { return Parts(IcuFormatted.Value(Range(h, start, end), unumrf_resultAsValue), true, start, end, unit ? "" : null); }
         }
         finally
         {
@@ -234,11 +243,14 @@ public static unsafe class intl_numbers
         using var h = new NativeNumber(locale, spec);
         byte[] text = IcuLocale.Utf8(value);
         int status = 0;
-        fixed (byte* p = text)
-            unumf_formatDecimal(h.Single, p, text.Length - 1, h.NumberResult, &status);
+        unsafe
+        {
+            fixed (byte* p = text)
+                unumf_formatDecimal(h.Single, p, text.Length - 1, h.NumberResult, &status);
+        }
         if (status > 0)
             throw intl_icu.Invalid("Formatting decimal");
         double sign = value.StartsWith('-') ? -1 : 1;
-        return Parts(IcuFormatted.Value(h.NumberResult, unumf_resultAsValue), false, sign, sign, null);
+        unsafe { return Parts(IcuFormatted.Value(h.NumberResult, unumf_resultAsValue), false, sign, sign, null); }
     }
 }

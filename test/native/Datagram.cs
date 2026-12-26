@@ -18,6 +18,9 @@ internal static class Datagram
             socketBind(target, local);
             socketBind(source, local);
             var destination = socketName(target, false);
+            if (!socketSend(source, [], destination)) throw new Exception("empty send");
+            await socketReadable(target).WaitAsync(TimeSpan.FromSeconds(2));
+            if (packetData(socketReceive(target)!) is not []) throw new Exception("empty datagram");
             for (int i = 0; i < 2; i++)
             {
                 var waiting = socketReadable(source);

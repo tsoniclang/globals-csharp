@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 
-public static unsafe partial class @date
+public static partial class @date
 {
     [StructLayout(LayoutKind.Sequential)]
     private struct BrokenDown
@@ -17,9 +17,9 @@ public static unsafe partial class @date
     private static partial class Unix
     {
         [LibraryImport("libc", EntryPoint = "gmtime_r")]
-        internal static partial BrokenDown* Utc(long* seconds, BrokenDown* output);
+        internal static partial nint Utc(in long seconds, out BrokenDown output);
         [LibraryImport("libc", EntryPoint = "localtime_r")]
-        internal static partial BrokenDown* Local(long* seconds, BrokenDown* output);
+        internal static partial nint Local(in long seconds, out BrokenDown output);
     }
 
     private static readonly string[] Days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -27,9 +27,9 @@ public static unsafe partial class @date
     private static long Seconds(long ms) => ms >= 0 ? ms / 1000 : (ms - 999) / 1000;
     private static BrokenDown Parts(long seconds, bool utc)
     {
-        BrokenDown result = default;
-        BrokenDown* found = utc ? Unix.Utc(&seconds, &result) : Unix.Local(&seconds, &result);
-        if (found == null)
+        BrokenDown result;
+        nint found = utc ? Unix.Utc(in seconds, out result) : Unix.Local(in seconds, out result);
+        if (found == 0)
             throw new ArgumentOutOfRangeException(nameof(seconds));
         return result;
     }

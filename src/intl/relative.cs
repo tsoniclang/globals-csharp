@@ -2,9 +2,9 @@ namespace tsonic.globals_csharp;
 using System;
 using static intl_parts;
 
-public static unsafe class intl_relative
+public static class intl_relative
 {
-    private static readonly delegate* unmanaged[Cdecl]<nint, int*, nint> ureldatefmt_resultAsValue = (delegate* unmanaged[Cdecl]<nint, int*, nint>)HostIcu.Symbol("ureldatefmt_resultAsValue");
+    private unsafe static readonly delegate* unmanaged[Cdecl]<nint, int*, nint> ureldatefmt_resultAsValue = (delegate* unmanaged[Cdecl]<nint, int*, nint>)HostIcu.Symbol("ureldatefmt_resultAsValue");
     public sealed class NativeRelative : IDisposable
     {
         internal nint Handle;
@@ -30,8 +30,11 @@ public static unsafe class intl_relative
         byte[] id = IcuLocale.Utf8(locale);
         int status = 0;
         nint handle;
-        fixed (byte* p = id)
-            handle = ((delegate* unmanaged[Cdecl]<byte*, nint, int, int, int*, nint> )HostIcu.Symbol("ureldatefmt_open"))(p, 0, style == "long" ? 0 : style == "short" ? 1 : 2, 256, &status);
+        unsafe
+        {
+            fixed (byte* p = id)
+                handle = ((delegate* unmanaged[Cdecl]<byte*, nint, int, int, int*, nint> )HostIcu.Symbol("ureldatefmt_open"))(p, 0, style == "long" ? 0 : style == "short" ? 1 : 2, 256, &status);
+        }
         if (status > 0 || handle == 0)
         {
             intl_numbers.Close(ref handle, "ureldatefmt_close");
@@ -67,10 +70,10 @@ public static unsafe class intl_relative
             {
                 int status = 0;
                 string name = numeric == "always" ? "ureldatefmt_formatNumericToResult" : "ureldatefmt_formatToResult";
-                ((delegate* unmanaged[Cdecl]<nint, double, int, nint, int*, void> )HostIcu.Symbol(name))(handle.Handle, value, id, result, &status);
+                unsafe { ((delegate* unmanaged[Cdecl]<nint, double, int, nint, int*, void> )HostIcu.Symbol(name))(handle.Handle, value, id, result, &status); }
                 if (status > 0)
                     throw intl_icu.Invalid("Relative time");
-                return intl_numbers.Parts(IcuFormatted.Value(result, ureldatefmt_resultAsValue), false, value, value, unit);
+                unsafe { return intl_numbers.Parts(IcuFormatted.Value(result, ureldatefmt_resultAsValue), false, value, value, unit); }
             }
             finally
             {

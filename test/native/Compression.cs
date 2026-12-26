@@ -94,6 +94,7 @@ internal static class CompressionChecks
             while (streams_compression.nativeNext(reader) is { } rest) decoded.Write(rest);
             if (decoded.ToArray() is not [97, 98, 99]) throw new Exception("codec " + window);
         }
+        if (streams_compression.crc32(new byte[1].AsSpan(1), 37) != 37) throw new Exception("empty CRC");
         CompressionProbe.Run();
         CompressionErrorsProbe.Run();
         BrotliProbe.Run();

@@ -2,12 +2,12 @@ namespace tsonic.globals_csharp;
 using System;
 using System.Collections.Generic;
 
-public static unsafe class intl_segmenter
+public static class intl_segmenter
 {
-    private static readonly delegate* unmanaged[Cdecl]<int, byte*, char*, int, int*, nint> ubrk_open = (delegate* unmanaged[Cdecl]<int, byte*, char*, int, int*, nint> )HostIcu.Symbol("ubrk_open");
-    private static readonly delegate* unmanaged[Cdecl]<nint, void> ubrk_close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ubrk_close");
-    private static readonly delegate* unmanaged[Cdecl]<nint, int> ubrk_next = (delegate* unmanaged[Cdecl]<nint, int> )HostIcu.Symbol("ubrk_next");
-    private static readonly delegate* unmanaged[Cdecl]<nint, int> ubrk_getRuleStatus = (delegate* unmanaged[Cdecl]<nint, int> )HostIcu.Symbol("ubrk_getRuleStatus");
+    private unsafe static readonly delegate* unmanaged[Cdecl]<int, byte*, char*, int, int*, nint> ubrk_open = (delegate* unmanaged[Cdecl]<int, byte*, char*, int, int*, nint> )HostIcu.Symbol("ubrk_open");
+    private unsafe static readonly delegate* unmanaged[Cdecl]<nint, void> ubrk_close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ubrk_close");
+    private unsafe static readonly delegate* unmanaged[Cdecl]<nint, int> ubrk_next = (delegate* unmanaged[Cdecl]<nint, int> )HostIcu.Symbol("ubrk_next");
+    private unsafe static readonly delegate* unmanaged[Cdecl]<nint, int> ubrk_getRuleStatus = (delegate* unmanaged[Cdecl]<nint, int> )HostIcu.Symbol("ubrk_getRuleStatus");
 
     internal sealed record Segment(string Text, uint Start, bool? Word);
     public sealed class NativeSegments
@@ -21,44 +21,47 @@ public static unsafe class intl_segmenter
 
     public static NativeSegments nativeSegments(intl_icu.NativeIntl service, string locale, string granularity, string text)
     {
-        var open = ubrk_open;
-        var close = ubrk_close;
-        var next = ubrk_next;
-        var rule = ubrk_getRuleStatus;
-        int mode = granularity == "grapheme" ? 0 : granularity == "word" ? 1 : 3;
-        byte[] name = IcuLocale.Utf8(locale);
-        fixed (byte* id = name)
-        fixed (char* units = text)
+        unsafe
         {
-            int status = 0;
-            nint iterator = open(mode, id, units, text.Length, &status);
-            if (status > 0 || iterator == 0)
+            var open = ubrk_open;
+            var close = ubrk_close;
+            var next = ubrk_next;
+            var rule = ubrk_getRuleStatus;
+            int mode = granularity == "grapheme" ? 0 : granularity == "word" ? 1 : 3;
+            byte[] name = IcuLocale.Utf8(locale);
+            fixed (byte* id = name)
+            fixed (char* units = text)
             {
-                if (iterator != 0)
-                    close(iterator);
-                throw intl_icu.Invalid("Cannot segment text");
-            }
-
-            try
-            {
-                var list = new List<Segment>();
-                int start = 0;
-                while (true)
+                int status = 0;
+                nint iterator = open(mode, id, units, text.Length, &status);
+                if (status > 0 || iterator == 0)
                 {
-                    int end = next(iterator);
-                    if (end == -1)
-                        break;
-                    if (end <= start || end > text.Length)
-                        throw intl_icu.Invalid("Invalid segment boundary");
-                    list.Add(new Segment(text.Substring(start, end - start), (uint)start, mode == 1 ? rule(iterator) >= 100 : null));
-                    start = end;
+                    if (iterator != 0)
+                        close(iterator);
+                    throw intl_icu.Invalid("Cannot segment text");
                 }
 
-                return new(list);
-            }
-            finally
-            {
-                close(iterator);
+                try
+                {
+                    var list = new List<Segment>();
+                    int start = 0;
+                    while (true)
+                    {
+                        int end = next(iterator);
+                        if (end == -1)
+                            break;
+                        if (end <= start || end > text.Length)
+                            throw intl_icu.Invalid("Invalid segment boundary");
+                        list.Add(new Segment(text.Substring(start, end - start), (uint)start, mode == 1 ? rule(iterator) >= 100 : null));
+                        start = end;
+                    }
+
+                    return new(list);
+                }
+                finally
+                {
+                    close(iterator);
+                }
             }
         }
     }

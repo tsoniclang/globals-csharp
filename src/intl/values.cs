@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
-public static unsafe class intl_values
+public static class intl_values
 {
     private static readonly string[] Units = ["acre", "bit", "byte", "celsius", "centimeter", "day", "degree", "fahrenheit", "fluid-ounce", "foot", "gallon", "gigabit", "gigabyte", "gram", "hectare", "hour", "inch", "kilobit", "kilobyte", "kilogram", "kilometer", "liter", "megabit", "megabyte", "meter", "microsecond", "mile", "mile-scandinavian", "milliliter", "millimeter", "millisecond", "minute", "month", "nanosecond", "ounce", "percent", "petabyte", "pound", "second", "stone", "terabit", "terabyte", "week", "yard", "year"];
     internal static bool IsUnit(string name) => Array.IndexOf(Units, name) >= 0;
@@ -29,28 +29,34 @@ public static unsafe class intl_values
 
     public static string nativeSelected(intl_icu.NativeIntl service, ReadOnlySpan<string> locales)
     {
-        var count = (delegate* unmanaged[Cdecl]<int> )HostIcu.Symbol("uloc_countAvailable");
-        var available = (delegate* unmanaged[Cdecl]<int, nint> )HostIcu.Symbol("uloc_getAvailable");
-        foreach (string tag in nativeGetCanonicalLocales(service, locales))
+        unsafe
         {
-            string id = IcuLocale.ToId(tag), language = IcuLocale.Text("uloc_getLanguage", id);
-            if (language.Length == 0)
-                continue;
-            byte[] requested = System.Text.Encoding.UTF8.GetBytes(language);
-            for (int i = 0, n = count(); i < n; i++)
+            var count = (delegate* unmanaged[Cdecl]<int> )HostIcu.Symbol("uloc_countAvailable");
+            var available = (delegate* unmanaged[Cdecl]<int, nint> )HostIcu.Symbol("uloc_getAvailable");
+            foreach (string tag in nativeGetCanonicalLocales(service, locales))
             {
-                nint name = available(i);
-                if (name == 0) throw intl_icu.Invalid("Missing ICU locale");
-                if (MemoryMarshal.CreateReadOnlySpanFromNullTerminated((byte*)name).SequenceEqual(requested))
-                    return IcuLocale.ToTag(IcuLocale.Text("uloc_getBaseName", id));
+                string id = IcuLocale.ToId(tag), language = IcuLocale.Text("uloc_getLanguage", id);
+                if (language.Length == 0)
+                    continue;
+                byte[] requested = System.Text.Encoding.UTF8.GetBytes(language);
+                for (int i = 0, n = count(); i < n; i++)
+                {
+                    nint name = available(i);
+                    if (name == 0) throw intl_icu.Invalid("Missing ICU locale");
+                    if (MemoryMarshal.CreateReadOnlySpanFromNullTerminated((byte*)name).SequenceEqual(requested))
+                        return IcuLocale.ToTag(IcuLocale.Text("uloc_getBaseName", id));
+                }
             }
         }
 
-        nint fallback = ((delegate* unmanaged[Cdecl]<nint> )HostIcu.Symbol("uloc_getDefault"))();
-        return IcuLocale.ToTag(Marshal.PtrToStringUTF8(fallback) ?? throw intl_icu.Invalid("Missing default locale"));
+        unsafe
+        {
+            nint fallback = ((delegate* unmanaged[Cdecl]<nint> )HostIcu.Symbol("uloc_getDefault"))();
+            return IcuLocale.ToTag(Marshal.PtrToStringUTF8(fallback) ?? throw intl_icu.Invalid("Missing default locale"));
+        }
     }
 
-    private static nint Enumeration(string key, int* status)
+    private unsafe static nint Enumeration(string key, int* status)
     {
         if (key == "calendar")
         {
@@ -83,10 +89,13 @@ public static unsafe class intl_values
                 return null;
             byte[] k = IcuLocale.Utf8(key), v = IcuLocale.Utf8(value);
             nint result;
-            fixed (byte* a = k, b = v)
+            unsafe
             {
-                result = ((delegate* unmanaged[Cdecl]<byte*, byte*, nint> )HostIcu.Symbol("uloc_toUnicodeLocaleType"))(a, b);
-                return Marshal.PtrToStringUTF8(result);
+                fixed (byte* a = k, b = v)
+                {
+                    result = ((delegate* unmanaged[Cdecl]<byte*, byte*, nint> )HostIcu.Symbol("uloc_toUnicodeLocaleType"))(a, b);
+                    return Marshal.PtrToStringUTF8(result);
+                }
             }
         }
 
@@ -95,23 +104,32 @@ public static unsafe class intl_values
             byte[] name = IcuLocale.Utf8(value);
             int status = 0;
             nint handle;
-            fixed (byte* p = name)
-                handle = ((delegate* unmanaged[Cdecl]<byte*, int*, nint> )HostIcu.Symbol("unumsys_openByName"))(p, &status);
+            unsafe
+            {
+                fixed (byte* p = name)
+                    handle = ((delegate* unmanaged[Cdecl]<byte*, int*, nint> )HostIcu.Symbol("unumsys_openByName"))(p, &status);
+            }
             if (status > 0 || handle == 0)
             {
-                if (handle != 0)
-                    ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("unumsys_close"))(handle);
+                unsafe
+                {
+                    if (handle != 0)
+                        ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("unumsys_close"))(handle);
+                }
                 throw intl_icu.Invalid("Numbering system");
             }
 
             try
             {
-                if (((delegate* unmanaged[Cdecl]<nint, byte> )HostIcu.Symbol("unumsys_isAlgorithmic"))(handle) != 0)
-                    return null;
+                unsafe
+                {
+                    if (((delegate* unmanaged[Cdecl]<nint, byte> )HostIcu.Symbol("unumsys_isAlgorithmic"))(handle) != 0)
+                        return null;
+                }
             }
             finally
             {
-                ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("unumsys_close"))(handle);
+                unsafe { ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("unumsys_close"))(handle); }
             }
         }
 
@@ -123,38 +141,41 @@ public static unsafe class intl_values
         if (key == "unit")
             return (string[])Units.Clone();
         int status = 0;
-        nint enumeration = Enumeration(key, &status);
-        if (status > 0 || enumeration == 0)
+        unsafe
         {
-            if (enumeration != 0)
-                ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("uenum_close"))(enumeration);
-            throw intl_icu.Invalid("No ICU enumeration");
-        }
-
-        try
-        {
-            var result = new List<string>();
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            var next = (delegate* unmanaged[Cdecl]<nint, int*, int*, nint> )HostIcu.Symbol("uenum_next");
-            while (true)
+            nint enumeration = Enumeration(key, &status);
+            if (status > 0 || enumeration == 0)
             {
-                status = 0;
-                int length = 0;
-                nint p = next(enumeration, &length, &status);
-                if (status > 0)
-                    throw intl_icu.Invalid("ICU enumeration");
-                if (p == 0)
-                    break;
-                string? item = Item(key, Marshal.PtrToStringUTF8(p, length) ?? "");
-                if (item is not null && seen.Add(item))
-                    result.Add(item);
+                if (enumeration != 0)
+                    ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("uenum_close"))(enumeration);
+                throw intl_icu.Invalid("No ICU enumeration");
             }
 
-            return result.ToArray();
-        }
-        finally
-        {
-            ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("uenum_close"))(enumeration);
+            try
+            {
+                var result = new List<string>();
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                var next = (delegate* unmanaged[Cdecl]<nint, int*, int*, nint> )HostIcu.Symbol("uenum_next");
+                while (true)
+                {
+                    status = 0;
+                    int length = 0;
+                    nint p = next(enumeration, &length, &status);
+                    if (status > 0)
+                        throw intl_icu.Invalid("ICU enumeration");
+                    if (p == 0)
+                        break;
+                    string? item = Item(key, Marshal.PtrToStringUTF8(p, length) ?? "");
+                    if (item is not null && seen.Add(item))
+                        result.Add(item);
+                }
+
+                return result.ToArray();
+            }
+            finally
+            {
+                ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("uenum_close"))(enumeration);
+            }
         }
     }
 }

@@ -78,6 +78,21 @@ internal static class CompressionChecks
 {
     static void Main()
     {
+        foreach (int window in new[] { 31, 15, -15 })
+        {
+            using var writer = streams_compression.nativeCodec(window, false, false);
+            using var reader = streams_compression.nativeCodec(window, true, false);
+            using var decoded = new MemoryStream();
+            streams_compression.nativePut(writer, [97, 98, 99], true);
+            while (streams_compression.nativeNext(writer) is { } encoded)
+            {
+                streams_compression.nativePut(reader, encoded, false);
+                while (streams_compression.nativeNext(reader) is { } bytes) decoded.Write(bytes);
+            }
+            streams_compression.nativePut(reader, [], true);
+            while (streams_compression.nativeNext(reader) is { } rest) decoded.Write(rest);
+            if (decoded.ToArray() is not [97, 98, 99]) throw new Exception("codec " + window);
+        }
         CompressionProbe.Run();
         CompressionErrorsProbe.Run();
         BrotliProbe.Run();

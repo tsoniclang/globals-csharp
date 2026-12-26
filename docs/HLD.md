@@ -69,3 +69,7 @@ The collator, date, number and segment routines cache the ICU function
 pointers used for each value. The underlying libraries stay loaded for the
 life of the process. Both providers use one pinned zlib adapter for chunked
 input, flush modes, dictionary negotiation and gzip member boundaries.
+
+CompressionStream rejects trailing data and reports incomplete input.
+The node:zlib entry preserves Node error codes and stops at the end of
+a single zlib stream. Both decoders can process consecutive gzip members.

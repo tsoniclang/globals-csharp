@@ -67,19 +67,19 @@ public static unsafe partial class streams_compression
     public sealed class NativeCodec : IDisposable
     {
         private ZStream* stream;
-        private readonly bool decode;
+        private readonly bool decode, strict;
         private bool members, detect;
         private readonly CodecInput input = new();
         private readonly byte[] output;
         private readonly byte[]? dictionary;
         private readonly int flushMode, finishMode;
         private bool boundary, padding, disposed = true;
-        internal NativeCodec(int window, bool decode, bool members) : this(window, decode, members, -1, 8, 0, 0, 4, 65536, null) { }
-        internal NativeCodec(int window, bool decode, bool members, int level, int memory, int strategy, int flush, int finish, int chunk, byte[]? dictionary)
+        internal NativeCodec(int window, bool decode, bool members) : this(window, decode, members, -1, 8, 0, 0, 4, 65536, null, true) { }
+        internal NativeCodec(int window, bool decode, bool members, int level, int memory, int strategy, int flush, int finish, int chunk, byte[]? dictionary, bool strict = false)
         {
             if (chunk <= 0 || level < -1 || level > 9 || memory < 1 || memory > 9 || strategy < 0 || strategy > 4 || flush < 0 || flush > 5 || finish < 0 || finish > 5)
                 throw new ArgumentOutOfRangeException(nameof(chunk));
-            output = new byte[chunk]; this.dictionary = dictionary; flushMode = flush; finishMode = finish;
+            this.strict = strict; output = new byte[chunk]; this.dictionary = dictionary; flushMode = flush; finishMode = finish;
             if (members && (!decode || window < 16 || window > 31)) throw new ArgumentException("Multiple members require a gzip decoder");
             this.decode = decode; this.members = members; detect = decode && window >= 32 && window <= 47;
             IntPtr version = Zlib.Version();
@@ -125,7 +125,7 @@ public static unsafe partial class streams_compression
         {
             ObjectDisposedException.ThrowIf(disposed, this);
             if (detect && data.Length != 0) { members = data[0] == 31; detect = false; }
-            if (!padding) input.Begin(data, final, flushMode != 0);
+            if (!padding && (strict || !input.Ended)) input.Begin(data, final);
         }
         internal byte[]? Next()
         {
@@ -164,14 +164,19 @@ public static unsafe partial class streams_compression
                 int consumed = before - (int)stream->AvailIn;
                 if (status == 1)
                 {
-                    if (stream->AvailIn != 0 && !members) throw new InvalidDataException("Unexpected bytes after compressed data");
+                    if (stream->AvailIn != 0 && !members && strict) throw new InvalidDataException("Unexpected bytes after compressed data");
                     boundary = members;
                     if (!boundary || stream->AvailIn == 0) input.Consumed(!boundary || input.Final);
                 }
                 else if (status == 2) { SetDictionary(); continue; }
-                else if (status != 0 && status != -5) throw new InvalidDataException($"Invalid compressed data: {status}");
+                else if (status != 0 && status != -5) throw new InvalidDataException(strict ? $"Invalid compressed data: {status}" : status switch
+                {
+                    -3 => "Z_DATA_ERROR: invalid compressed data",
+                    -4 => "Z_MEM_ERROR: insufficient memory",
+                    _ => "Z_STREAM_ERROR: invalid stream state"
+                });
                 else if (stream->AvailIn == 0 && mode != 4 && count < output.Length) input.Consumed(input.Final);
-                else if (consumed == 0 && count == 0) throw new InvalidDataException("Incomplete compressed data");
+                else if (consumed == 0 && count == 0) throw new InvalidDataException(strict ? "Incomplete compressed data" : "Z_BUF_ERROR: unexpected end of file");
                 if (count != 0) return output.AsSpan(0, count).ToArray();
                 if (!input.Pending) return null;
             }

@@ -30,10 +30,12 @@ public static unsafe class intl_values
             string id = IcuLocale.ToId(tag), language = IcuLocale.Text("uloc_getLanguage", id);
             if (language.Length == 0)
                 continue;
+            byte[] requested = System.Text.Encoding.UTF8.GetBytes(language);
             for (int i = 0, n = count(); i < n; i++)
             {
-                string name = Marshal.PtrToStringUTF8(available(i)) ?? throw intl_icu.Invalid("Missing ICU locale");
-                if (name == language)
+                nint name = available(i);
+                if (name == 0) throw intl_icu.Invalid("Missing ICU locale");
+                if (MemoryMarshal.CreateReadOnlySpanFromNullTerminated((byte*)name).SequenceEqual(requested))
                     return IcuLocale.ToTag(IcuLocale.Text("uloc_getBaseName", id));
             }
         }

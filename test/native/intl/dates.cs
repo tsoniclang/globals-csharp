@@ -19,5 +19,7 @@ internal static class IntlDateProbe
             throw new Exception("date defaults");
         if (intl_parts.nativePartsCount(intl_dates.nativeRange(format, 0, 86400000)) == 0)
             throw new Exception("date range");
+        try { intl_dates.nativeFormat(format, 8640000000000001L); throw new Exception("accepted invalid dates input"); }
+        catch (ArgumentException e) when (e.Message == "ERR_INVALID_ARG_VALUE: Date is outside its supported range") { }
     }
 }

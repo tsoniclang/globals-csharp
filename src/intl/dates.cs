@@ -94,7 +94,7 @@ public static unsafe class intl_dates
     private static double Time(long value)
     {
         if (value < -8640000000000000L || value > 8640000000000000L)
-            throw new ArgumentOutOfRangeException(nameof(value), "Date is outside its supported range");
+            throw intl_icu.Invalid("Date is outside its supported range");
         return value;
     }
 

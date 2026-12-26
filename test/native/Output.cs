@@ -23,6 +23,11 @@ internal static class Output
             console.nativeDir("a'b");
             if (output.ToString() != "g\n  default: 1\n  default: 1\n\"a'b\"\n" ||
                 error.ToString() != "  a\n  b\n") throw new Exception("console output");
+            error.GetStringBuilder().Clear();
+            console.nativeTrace("end here");
+            console.nativeTraceEmpty();
+            if (!error.ToString().StartsWith("Trace: end here\n    at ", StringComparison.Ordinal) ||
+                !error.ToString().Contains("\nTrace\n    at ", StringComparison.Ordinal)) throw new Exception("trace");
         }
         finally { Console.SetOut(stdout); Console.SetError(stderr); }
         if (text_base64.encodeBytes([255, 254], true) != "__4" ||

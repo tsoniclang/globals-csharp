@@ -27,7 +27,7 @@ public static class intl_parts
     private static Part At(NativeParts parts, uint index)
     {
         if (index >= parts.Entries.Count)
-            throw new ArgumentOutOfRangeException(nameof(index), "Formatted part index");
+            throw intl_icu.Invalid("Formatted part index");
         return parts.Entries[(int)index];
     }
 

@@ -66,7 +66,7 @@ public static unsafe class intl_segmenter
     private static Segment At(NativeSegments values, uint index)
     {
         if (index >= values.Entries.Count)
-            throw new ArgumentOutOfRangeException(nameof(index), "Invalid segment index");
+            throw intl_icu.Invalid("Invalid segment index");
         return values.Entries[(int)index];
     }
 

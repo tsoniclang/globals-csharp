@@ -26,8 +26,13 @@ public static class @console
     public static void nativeDebug(string text) => nativeLog(text);
     public static void nativeError(string text) => Line(true, text);
     public static void nativeWarn(string text) => nativeError(text);
-    public static void nativeTrace(string text) => nativeError("Trace: " + text + "\n" + Environment.StackTrace);
-    public static void nativeTraceEmpty() => nativeError("Trace\n" + Environment.StackTrace);
+    private static void Trace(string header)
+    {
+        string frames = Environment.StackTrace.TrimStart().Replace("\n   at ", "\n    at ");
+        nativeError(header + "\n    " + frames);
+    }
+    public static void nativeTrace(string text) => Trace("Trace: " + text);
+    public static void nativeTraceEmpty() => Trace("Trace");
     public static void nativeAssert(bool value) { if (!value) nativeError("Assertion failed"); }
     public static void nativeAssertText(bool value, string text) { if (!value) nativeError("Assertion failed: " + text); }
     public static void nativeCount() => nativeCountLabel("default");

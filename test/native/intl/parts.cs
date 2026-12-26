@@ -1,20 +1,23 @@
 namespace tsonic.globals_csharp;
 using System;
-using System.Collections.Generic;
 
 internal static class IntlPartsProbe
 {
     internal static void Run()
     {
-        var parts = new intl_parts.NativeParts(new List<intl_parts.Part> { new("integer", "1", null, "startRange"), new("literal", ",", null, "shared") });
-        if (intl_parts.nativePartsCount(parts) != 2 || intl_parts.nativePartsText(parts) != "1," || intl_parts.nativeType(parts, 0) != "integer" || intl_parts.nativeSource(parts, 1) != "shared")
+        using var fmt = intl_numbers.nativeNumber(intl_icu.intl(), "en_US", "precision-integer");
+        var parts = intl_numbers.nativeRange(fmt, 1, 2, false);
+        uint count = intl_parts.nativePartsCount(parts);
+        if (count < 3 || intl_parts.nativeType(parts, 0) != "integer" ||
+            intl_parts.nativeSource(parts, 0) != "startRange" || intl_parts.nativeSource(parts, 1) != "shared" ||
+            intl_parts.nativeSource(parts, count - 1) != "endRange")
             throw new Exception("parts");
         try
         {
-            intl_parts.nativeValue(parts, 2);
+            intl_parts.nativeValue(parts, count);
             throw new Exception("missing bounds error");
         }
-        catch (ArgumentOutOfRangeException)
+        catch (ArgumentException e) when (e.Message == "ERR_INVALID_ARG_VALUE: Formatted part index")
         {
         }
     }

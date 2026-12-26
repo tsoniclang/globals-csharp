@@ -127,17 +127,21 @@ public static unsafe class intl_display
         }
     }
 
-    private static int Read(NativeNames names, string kind, byte* id, char* output, int capacity, int* status)
+    private static int Read(NativeNames names, string kind, byte* id, Span<char> output, int* status)
     {
-        if (kind is "calendar" or "currency")
+        fixed (char* destination = output)
         {
-            byte[] key = IcuLocale.Utf8(kind);
-            fixed (byte* p = key)
-                return ((delegate* unmanaged[Cdecl]<nint, byte*, byte*, char*, int, int*, int> )HostIcu.Symbol("uldn_keyValueDisplayName"))(names.Handle, p, id, output, capacity, status);
-        }
+            if (kind is "calendar" or "currency")
+            {
+                var read = (delegate* unmanaged[Cdecl]<nint, byte*, byte*, char*, int, int*, int>)HostIcu.Symbol("uldn_keyValueDisplayName");
+                fixed (byte* key = IcuLocale.Utf8(kind))
+                    return read(names.Handle, key, id, destination, output.Length, status);
+            }
 
-        string symbol = "uldn_" + (kind == "language" ? "locale" : kind) + "DisplayName";
-        return ((delegate* unmanaged[Cdecl]<nint, byte*, char*, int, int*, int> )HostIcu.Symbol(symbol))(names.Handle, id, output, capacity, status);
+            string symbol = "uldn_" + (kind == "language" ? "locale" : kind) + "DisplayName";
+            var name = (delegate* unmanaged[Cdecl]<nint, byte*, char*, int, int*, int>)HostIcu.Symbol(symbol);
+            return name(names.Handle, id, destination, output.Length, status);
+        }
     }
 
     public static string? nativeDisplay(NativeNames names, string kind, string fallback, string code)
@@ -151,7 +155,7 @@ public static unsafe class intl_display
             byte[] id = IcuLocale.Utf8(key);
             int status = 0, size;
             fixed (byte* p = id)
-                size = Read(names, kind, p, null, 0, &status);
+                size = Read(names, kind, p, default, &status);
             if (status is 1 or 2 || size < 0)
                 return fallback == "none" ? null : kind is "language" or "calendar" ? code : key;
             if (status > 0 && status != 15)
@@ -159,8 +163,7 @@ public static unsafe class intl_display
             char[] result = new char[checked(size + 1)];
             status = 0;
             fixed (byte* p = id)
-            fixed (char* output = result)
-                size = Read(names, kind, p, output, result.Length, &status);
+                size = Read(names, kind, p, result, &status);
             if (status > 0 || size < 0 || size > result.Length)
                 throw intl_icu.Invalid("Display name");
             return new string (result, 0, size);

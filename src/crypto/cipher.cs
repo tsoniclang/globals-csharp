@@ -35,7 +35,7 @@ public static class crypto_cipher
     {
         int tag = options.Amount / 8;
         if (options.Vector.Length != 12 || tag < AesGcm.TagByteSizes.MinSize || tag > AesGcm.TagByteSizes.MaxSize)
-            return CryptoEvp.Gcm(key, options.Vector, options.Extra, data, tag, encrypt);
+            return CryptoEvp.Gcm(key, options.Vector, options.Extra, data, (tag, encrypt));
         using var gcm = new AesGcm(key, tag);
         if (encrypt)
         {

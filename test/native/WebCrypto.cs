@@ -20,6 +20,12 @@ internal static class WebCryptoProbe
 
     private static async Task Secrets()
     {
+        foreach (string name in new[] { "HMAC", "AES-KW" })
+        {
+            var spec = nativePolicy(nativeSpec(name, "SHA-256", null, 128), "secret", true, []);
+            using var oct = await importSecret(spec, Convert.FromHexString("000102030405060708090A0B0C0D0E0F"));
+            if (await exportFields(oct) is not ["AAECAwQFBgcICQoLDA0ODw"]) throw new Exception("octet JWK");
+        }
         var hmac = nativeSpec("HMAC", "SHA-256", null, 128);
         using var key = await importSecret(nativePolicy(hmac, "secret", false, ["sign"]), new byte[16]);
         byte[] signature = await signMac(key, [1, 2, 3]);

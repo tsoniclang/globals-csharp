@@ -54,8 +54,19 @@ internal sealed class Timers : SynchronizationContext, IServiceProvider, IDispos
         Check(!timers.nativeHasRef(large) && active == 0);
         timers.nativeRef(large);
         Check(timers.nativeHasRef(large) && active == 1);
+        var socket = websocket_lifetime.launch(Count());
+        Pump();
+        Check(released == 3 && active == 2 && fired == 3);
+        timers.nativeCancel(socket);
+        Check(released == 3);
+        Pump();
+        Check(released == 4 && active == 1);
+        var second = websocket_lifetime.launch(Count());
+        Pump();
+        timers.nativeCancel(second);
         stop.Cancel();
-        Check(released == 4 && fired == 2 && !timers.nativeHasRef(large) && active == 0);
+        Pump();
+        Check(released == 6 && fired == 4 && !timers.nativeHasRef(large) && active == 0);
     }
 
     public void Dispose() { queue.Dispose(); stop.Dispose(); }

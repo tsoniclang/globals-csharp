@@ -213,6 +213,7 @@ public static class crypto_fields
         lock (key.Gate)
         {
             AllowExport(key);
+            if (key.Secret != null) return [Encode(key.Secret)];
             bool secret = key.Spec.Kind == "private";
             if (key.Provider is not null)
             {

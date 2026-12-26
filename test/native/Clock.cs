@@ -11,6 +11,17 @@ internal sealed class Clock : SynchronizationContext, IServiceProvider
     public override void OperationCompleted() => active--;
     public override void Post(SendOrPostCallback call, object? state) => ready = () => call(state);
 
+    private sealed class SelfEnding(NativeObserver observer) : IDisposable
+    {
+        internal int Releases;
+        internal void Call()
+        {
+            nativeEnd(observer);
+            if (Releases != 0) throw new Exception("Released during invocation");
+        }
+        public void Dispose() => Releases++;
+    }
+
     static void Main()
     {
         var loop = new Clock();
@@ -30,6 +41,14 @@ internal sealed class Clock : SynchronizationContext, IServiceProvider
         nativeRecord("c", "mark", 3, 0, null);
         nativeEnd(observer);
         loop.ready!();
+        var another = nativeObserver();
+        var capture = new SelfEnding(another);
+        nativeRegister(another, capture.Call);
+        nativeObserve(another, ["measure"], false, false);
+        nativeRecord("d", "measure", 2, 3, null);
+        loop.ready!();
+        nativeEnd(another);
+        if (capture.Releases != 1) throw new Exception("Missing or duplicate release");
         if (calls != 1 || loop.active != 0 || nativeTimeOrigin() <= 0 || nativeNow() < 0) throw new Exception();
     }
 }

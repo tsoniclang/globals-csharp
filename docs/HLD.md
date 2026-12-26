@@ -21,3 +21,5 @@ Use fixed-argument interop. On Apple silicon a C variadic argument goes on the s
 Use the portable scalar codecs, abort subscriptions and event listener ordering. A signal stores a single wake until consumed. Post an uncaught listener failure as a counted operation so normal loop completion cannot lose the report.
 
 Performance entries use a monotonic clock offset by process age. Buffered observers share the thread timeline, collect matching records in insertion order and post one notification per batch.
+
+Every retained callback uses Kept. Ending detaches it before another call can start, and releases the captured environment exactly once after the last active invocation returns.

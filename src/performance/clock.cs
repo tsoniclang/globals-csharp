@@ -61,7 +61,7 @@ public static class performance_clock
         internal NativeEntries Pending = new();
         internal readonly HashSet<string> Kinds = [];
         internal bool? Single;
-        internal Action? Handler;
+        internal Kept<Action>? Handler;
         internal CancellationTokenRegistration Shutdown;
         private bool scheduled;
 
@@ -76,7 +76,7 @@ public static class performance_clock
             {
                 scheduled = false;
                 loop.OperationCompleted();
-                if (Pending.Items.Count != 0) Handler?.Invoke();
+                if (Pending.Items.Count != 0) Handler?.Call(static call => call());
             }, null);
         }
     }
@@ -84,7 +84,7 @@ public static class performance_clock
     public static NativeObserver nativeObserver() => new();
     public static void nativeRegister(NativeObserver observer, Action handler)
     {
-        observer.Handler = handler;
+        observer.Handler = new(handler);
         observer.Shutdown = ProgramDispatch.End(ProgramDispatch.Current).Register(() => nativeEnd(observer));
     }
 
@@ -126,6 +126,6 @@ public static class performance_clock
         observer.Shutdown.Unregister();
         var handler = observer.Handler;
         observer.Handler = null;
-        if (handler != null) ProgramDispatch.Release(handler);
+        handler?.End();
     }
 }

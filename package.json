@@ -3,7 +3,17 @@
   "version": "0.3.0",
   "license": "MIT",
   "type": "module",
-  "private": true,
-  "files": ["src", "tsonic.json", "globals-csharp.csproj"],
-  "scripts": { "check:structure": "node test/structure.mjs" }
+  "publishConfig": { "access": "public" },
+  "files": [
+    "src",
+    "tsonic.json",
+    "globals-csharp.csproj",
+    "docs/differences.md",
+    "licenses",
+    "runtimes"
+  ],
+  "scripts": {
+    "check:structure": "node test/structure.mjs",
+    "prepack": "node test/package.mjs"
+  }
 }

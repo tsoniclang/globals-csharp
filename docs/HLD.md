@@ -13,3 +13,11 @@ One owner schedules and cancels each registration. A timer thread only posts rea
 ## Console and encodings
 
 Console state belongs to the program thread. Use the .NET stack for traces and Stopwatch for elapsed time. The URI parser remains portable. Use .NET for encoding base64 and check the two decoding alphabets separately because only ordinary base64 accepts whitespace and optional padding.
+
+Use fixed-argument interop. On Apple silicon a C variadic argument goes on the stack, so a fixed .NET signature may only call such a function when the variable part is empty.
+
+## Text and events
+
+Use the portable scalar codecs, abort subscriptions and event listener ordering. A signal stores a single wake until consumed. Post an uncaught listener failure as a counted operation so normal loop completion cannot lose the report.
+
+Performance entries use a monotonic clock offset by process age. Buffered observers share the thread timeline, collect matching records in insertion order and post one notification per batch.

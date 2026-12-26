@@ -4,9 +4,17 @@
         "csharp"
     ],
     "internal": [
+        "abort/handles",
+        "events/wake",
+        "performance/clock",
+        "subscriptions/handle",
+        "subscriptions/report",
         "text/base64",
+        "text/codecs",
         "text/hex",
         "text/join",
+        "text/label",
+        "text/singlebyte",
         "text/utf16",
         "text/utf8",
         "timers/handles",

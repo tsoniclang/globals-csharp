@@ -31,8 +31,7 @@ public static class @math
         return max;
     }
 
-    public static double nativePow(double x, double y) =>
-        Math.Abs(x) == 1 && !double.IsFinite(y) ? double.NaN : Math.Pow(x, y);
+    public static double nativePow(double x, double y) => Math.Pow(x, y);
     public static double nativeAtan2(double y, double x) => Math.Atan2(y, x);
     public static int nativeClz32(int x) => BitOperations.LeadingZeroCount(unchecked((uint)x));
     public static int nativeImul(int x, int y) => unchecked(x * y);

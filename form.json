@@ -2,14 +2,24 @@
     "globals-mojo": {
         "commit": "a8a830720ffccf02e57bbd8bead66ea1f55acc35",
         "files": [
+            "src/base64.ts",
+            "src/console.rules.json",
+            "src/console.ts",
             "src/math.rules.json",
             "src/math.ts",
             "src/number.rules.json",
             "src/number.ts",
+            "src/text/base64.rules.json",
+            "src/text/base64.ts",
+            "src/text/hex.ts",
+            "src/text/utf16.ts",
+            "src/text/utf8.ts",
             "src/timers.rules.json",
             "src/timers.ts",
             "src/timers/handles.rules.json",
-            "src/timers/handles.ts"
+            "src/timers/handles.ts",
+            "src/uri.ts",
+            "src/uri/component.ts"
         ]
     }
 }

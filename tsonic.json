@@ -4,6 +4,11 @@
         "csharp"
     ],
     "internal": [
-        "timers/handles"
+        "text/base64",
+        "text/hex",
+        "text/utf16",
+        "text/utf8",
+        "timers/handles",
+        "uri/component"
     ]
 }

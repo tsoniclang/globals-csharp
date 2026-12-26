@@ -6,6 +6,7 @@
     "internal": [
         "text/base64",
         "text/hex",
+        "text/join",
         "text/utf16",
         "text/utf8",
         "timers/handles",

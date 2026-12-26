@@ -28,6 +28,11 @@ internal static class Output
             text_base64.decodeText("__4", true) is not [255, 254] ||
             text_base64.decodeText("__5", true) != null ||
             text_base64.decodeText("Y\fQ==", false) is not [97] ||
-            text_base64.decodeText("YQ=", false) != null) throw new Exception("base64");
+            text_base64.decodeText("YQ=", false) != null ||
+            text_base64.decodeText("YR", false) is not [97] ||
+            text_base64.decodeText("YQ==", true) != null ||
+            text_base64.decodeText(" YQ", true) != null ||
+            text_base64.decodeText("YQ==", false) is not [97] ||
+            text_join.joinBytes([[1], [], [2, 3]]) is not [1, 2, 3]) throw new Exception("base64");
     }
 }

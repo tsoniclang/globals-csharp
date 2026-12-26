@@ -15,8 +15,10 @@ public static class @console
     private static State Current => current ??= new State();
     private static void Line(bool error, string text)
     {
+        var writer = error ? Console.Error : Console.Out;
+        if (Current.Depth == 0) { writer.WriteLine(text); return; }
         string pad = new(' ', Current.Depth * 2);
-        (error ? Console.Error : Console.Out).WriteLine(pad + text.Replace("\n", "\n" + pad));
+        writer.WriteLine(pad + text.Replace("\n", "\n" + pad));
     }
     public static void nativeLog(string text) => Line(false, text);
     public static void nativeInfo(string text) => nativeLog(text);

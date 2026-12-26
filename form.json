@@ -12,6 +12,8 @@
             "src/text/base64.rules.json",
             "src/text/base64.ts",
             "src/text/hex.ts",
+            "src/text/join.rules.json",
+            "src/text/join.ts",
             "src/text/utf16.ts",
             "src/text/utf8.ts",
             "src/timers.rules.json",

@@ -83,3 +83,11 @@ descriptor, preserving outstanding receives. A zero delay yields to the
 dispatcher before another batch of datagrams.
 
 Locale lists report malformed language tags separately from invalid options, following the common Intl contract.
+
+## Native release checks
+
+This repository owns the release list and the prepack check used by both
+providers. Node pins both files and builds the native assets. Each checkout
+checks its own staged files using the package name, required architectures,
+source and binary stamps, and the digest of the license from each release.
+Linux Node binaries must require glibc 2.27 or earlier.

@@ -15,6 +15,7 @@ public static partial class network_socket
         internal Socket Raw => socket ?? throw new IOException("EBADF: Socket is closed");
         internal bool Closed => socket == null;
         internal Task? Connecting;
+        internal Task<int>? Sending;
         internal bool Listener;
         internal Socket? Accepted;
         internal IDisposable? Transport { get; set; }
@@ -50,9 +51,16 @@ public static partial class network_socket
     private static bool Gone(SocketException error) =>
         error.SocketErrorCode is SocketError.ConnectionReset or SocketError.NotConnected;
 
-    public static NativeSocket socketOpen(int family, bool datagram) =>
-        new(new Socket(family switch { 4 => AddressFamily.InterNetwork, 6 => AddressFamily.InterNetworkV6,
-            _ => AddressFamily.Unix }, datagram ? SocketType.Dgram : SocketType.Stream, ProtocolType.Unspecified));
+    public static NativeSocket socketOpen(int family, bool datagram)
+    {
+        try
+        {
+            var domain = family switch { 4 => AddressFamily.InterNetwork, 6 => AddressFamily.InterNetworkV6,
+                _ => AddressFamily.Unix };
+            return new(new Socket(domain, datagram ? SocketType.Dgram : SocketType.Stream, ProtocolType.Unspecified));
+        }
+        catch (SocketException e) { throw HostError.Socket(e); }
+    }
 
     public static bool socketClosed(NativeSocket sock) => sock.Closed;
     public static void socketClose(NativeSocket sock) => sock.Dispose();
@@ -65,14 +73,18 @@ public static partial class network_socket
 
     public static void socketBind(NativeSocket sock, NativeAddress address)
     {
-        if (address.Point is UnixDomainSocketEndPoint path && addressText(address) is [not '\0', ..] name)
+        try
         {
-            var bound = new BoundPath(path, name);
-            sock.Raw.Bind(bound);
-            bound.Remember();
-            sock.Bound = bound;
+            if (address.Point is UnixDomainSocketEndPoint path && addressText(address) is [not '\0', ..] name)
+            {
+                var bound = new BoundPath(path, name);
+                sock.Raw.Bind(bound);
+                bound.Remember();
+                sock.Bound = bound;
+            }
+            else sock.Raw.Bind(address.Point);
         }
-        else sock.Raw.Bind(address.Point);
+        catch (SocketException e) { throw HostError.Socket(e); }
     }
 
     public static NativeAddress socketName(NativeSocket sock, bool peer) =>
@@ -81,23 +93,40 @@ public static partial class network_socket
 
     public static void socketListen(NativeSocket sock, int backlog)
     {
-        sock.Raw.Listen(backlog);
-        sock.Listener = true;
+        try
+        {
+            sock.Raw.Listen(backlog);
+            sock.Listener = true;
+        }
+        catch (SocketException e) { throw HostError.Socket(e); }
     }
+
+    private static bool RetryAccept(SocketException e) =>
+        e.SocketErrorCode is SocketError.ConnectionAborted or SocketError.Interrupted ||
+        HostError.Name(e.NativeErrorCode) == "EPROTO";
 
     public static NativeSocket? socketAccept(NativeSocket sock)
     {
         if (Interlocked.Exchange(ref sock.Accepted, null) is { } ready) return new(ready);
-        try { return new(sock.Raw.Accept()); }
-        catch (SocketException e) when (Busy(e) || e.SocketErrorCode == SocketError.ConnectionAborted) { return null; }
+        while (true)
+        {
+            try { return new(sock.Raw.Accept()); }
+            catch (SocketException e) when (RetryAccept(e)) { }
+            catch (SocketException e) when (Busy(e)) { return null; }
+            catch (SocketException e) { throw HostError.Socket(e); }
+        }
     }
 
     public static bool socketStart(NativeSocket sock, NativeAddress address)
     {
-        var task = sock.Raw.ConnectAsync(address.Point);
-        if (task.IsCompletedSuccessfully) return true;
-        sock.Connecting = task;
-        return false;
+        try
+        {
+            var task = sock.Raw.ConnectAsync(address.Point);
+            if (task.IsCompletedSuccessfully) return true;
+            sock.Connecting = task;
+            return false;
+        }
+        catch (SocketException e) { throw HostError.Socket(e); }
     }
 
     public static void socketConnected(NativeSocket sock)
@@ -112,6 +141,7 @@ public static partial class network_socket
     {
         try { sock.Raw.Shutdown(SocketShutdown.Send); }
         catch (SocketException e) when (closing && Gone(e)) { }
+        catch (SocketException e) { throw HostError.Socket(e); }
     }
 
     public static async Task socketDelay(uint milliseconds)
@@ -126,30 +156,47 @@ public static partial class network_socket
 
     public static async Task socketReadable(NativeSocket sock)
     {
-        var socket = sock.Raw;
-        if (sock.Listener)
+        try
         {
-            if (sock.Accepted != null) return;
-            var accepted = await socket.AcceptAsync();
-            if (sock.Closed || Interlocked.CompareExchange(ref sock.Accepted, accepted, null) != null)
-                accepted.Dispose();
-            return;
+            var socket = sock.Raw;
+            if (sock.Listener)
+            {
+                if (sock.Accepted != null) return;
+                Socket accepted;
+                while (true)
+                {
+                    try { accepted = await socket.AcceptAsync(); break; }
+                    catch (SocketException e) when (RetryAccept(e)) { }
+                }
+                if (sock.Closed || Interlocked.CompareExchange(ref sock.Accepted, accepted, null) != null)
+                    accepted.Dispose();
+                return;
+            }
+            // Peeking one byte also wakes on a zero-length datagram without consuming it.
+            if (!socket.Poll(0, SelectMode.SelectRead))
+                await socket.ReceiveAsync(new byte[1].AsMemory(), SocketFlags.Peek).ConfigureAwait(false);
         }
-        // Peeking one byte also wakes on a zero-length datagram without consuming it.
-        if (!socket.Poll(0, SelectMode.SelectRead))
-            await socket.ReceiveAsync(new byte[1].AsMemory(), SocketFlags.Peek).ConfigureAwait(false);
+        catch (SocketException e) { throw HostError.Socket(e); }
     }
 
     public static async Task socketWritable(NativeSocket sock)
     {
-        if (sock.Connecting is { } connection)
+        try
         {
-            await connection.ConfigureAwait(false);
-            return;
+            if (sock.Connecting is { } connection) await connection.ConfigureAwait(false);
+            else if (sock.Sending is { } send) await send.ConfigureAwait(false);
         }
-        // A zero-byte send can succeed on a full socket. Only poll after a short write.
-        while (!sock.Raw.Poll(0, SelectMode.SelectWrite) && !sock.Raw.Poll(0, SelectMode.SelectError))
-            await Task.Delay(1).ConfigureAwait(false);
+        catch (SocketException error) { throw HostError.Socket(error); }
+    }
+
+    // The portable writer retries with the same offset after socketWritable.
+    // Acknowledge the async send only on that retry. End cannot overtake it.
+    private static uint CompleteSend(NativeSocket sock)
+    {
+        var pending = sock.Sending!;
+        if (!pending.IsCompleted) return 0;
+        sock.Sending = null;
+        return checked((uint)pending.GetAwaiter().GetResult());
     }
 
     public static byte[]? socketRead(NativeSocket sock, uint count, bool closing)
@@ -165,6 +212,7 @@ public static partial class network_socket
         }
         catch (SocketException e) when (Busy(e)) { return null; }
         catch (SocketException e) when (closing && Gone(e)) { return []; }
+        catch (SocketException e) { throw HostError.Socket(e); }
     }
 
     public static uint socketWrite(NativeSocket sock, ReadOnlySpan<byte> data, uint offset)
@@ -173,9 +221,17 @@ public static partial class network_socket
         if (offset == data.Length) return 0;
         try
         {
+            if (sock.Sending != null) return CompleteSend(sock);
             int n = sock.Raw.Send(data[(int)offset..]);
             return n != 0 ? (uint)n : throw new IOException("EPIPE: Write returned zero");
         }
-        catch (SocketException e) when (Busy(e)) { return 0; }
+        catch (SocketException e) when (Busy(e))
+        {
+            var rest = data[(int)offset..];
+            var copy = rest[..Math.Min(rest.Length, 65536)].ToArray();
+            sock.Sending = sock.Raw.SendAsync(copy.AsMemory(), SocketFlags.None).AsTask();
+            return 0;
+        }
+        catch (SocketException e) { throw HostError.Socket(e); }
     }
 }

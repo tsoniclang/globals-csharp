@@ -86,11 +86,11 @@ public static unsafe partial class network_address
         internal Info* Next;
     }
 
-    [LibraryImport("libc", StringMarshalling = StringMarshalling.Utf8)]
+    [LibraryImport("libc", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
     private static partial int getaddrinfo(string host, string service, Info* hints, Info** head);
     [LibraryImport("libc")]
     private static partial void freeaddrinfo(Info* head);
-    [LibraryImport("libc")]
+    [LibraryImport("libc", SetLastError = true)]
     private static partial int getnameinfo(byte* addr, uint length, byte* host, uint hlen, byte* service,
         uint slen, int flags);
     [LibraryImport("libc")]
@@ -99,6 +99,7 @@ public static unsafe partial class network_address
     private static void Check(int rc, string call)
     {
         if (rc == 0) return;
+        if (rc == (Mac ? 11 : -11)) throw HostError.Failure(Marshal.GetLastPInvokeError(), call);
         string[] names = Mac
             ? ["ADDRFAMILY","AGAIN","BADFLAGS","FAIL","FAMILY","MEMORY","NODATA","NONAME",
                 "SERVICE","SOCKTYPE","SYSTEM","BADHINTS","PROTOCOL","OVERFLOW"]
@@ -106,7 +107,8 @@ public static unsafe partial class network_address
                 "ADDRFAMILY","MEMORY","SYSTEM","OVERFLOW"];
         int index = (Mac ? rc : -rc) - 1;
         string label = (uint)index < names.Length ? names[index] : rc.ToString(CultureInfo.InvariantCulture);
-        throw new IOException($"EAI_{label}: {call} {Marshal.PtrToStringUTF8(gai_strerror(rc))}");
+        string code = label is "NONAME" or "NODATA" ? "ENOTFOUND" : "EAI_" + label;
+        throw new IOException($"{code}: {call} {Marshal.PtrToStringUTF8(gai_strerror(rc))}");
     }
 
     private static NativeAddress[] Lookup(string host, ushort port, int family, bool datagram, int flags)

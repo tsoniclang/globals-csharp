@@ -86,6 +86,7 @@ public static partial class network_socket
             return new(source, rented.AsSpan(0, n).ToArray());
         }
         catch (SocketException e) when (Busy(e)) { return null; }
+        catch (SocketException e) { throw HostError.Socket(e); }
         finally { System.Buffers.ArrayPool<byte>.Shared.Return(rented); }
     }
 
@@ -93,10 +94,24 @@ public static partial class network_socket
     {
         try
         {
+            if (sock.Sending is { } pending)
+            {
+                if (!pending.IsCompleted) return false;
+                sock.Sending = null;
+                _ = pending.GetAwaiter().GetResult();
+                return true;
+            }
             if (destination == null) sock.Raw.Send(bytes);
             else sock.Raw.SendTo(bytes, destination.Point);
             return true;
         }
-        catch (SocketException e) when (Busy(e)) { return false; }
+        catch (SocketException e) when (Busy(e))
+        {
+            var copy = bytes.ToArray().AsMemory();
+            sock.Sending = destination == null ? sock.Raw.SendAsync(copy, SocketFlags.None).AsTask()
+                : sock.Raw.SendToAsync(copy, SocketFlags.None, destination.Point).AsTask();
+            return false;
+        }
+        catch (SocketException e) { throw HostError.Socket(e); }
     }
 }

@@ -13,6 +13,8 @@ The TLS implementation uses SslStream and the platform certificate store. The fo
 
 Sessions use TLS 1.2 or 1.3 within the requested range. The host supplies the default cipher and curve policies. A server requesting client certificates performs a full handshake on reconnect.
 
+On macOS the default .NET 11 TLS provider rejects TLS 1.3 alone with ERR_TLS_INVALID_PROTOCOL_VERSION. The .NET switch `System.Net.Security.UseNetworkFramework` enabled TLS 1.3 and ALPN in a client probe, but the provider negotiated a different cipher from the one requested. A negotiated suite outside the selection fails with ERR_SSL_NO_CIPHER_MATCH before the connection reaches the program.
+
 Most Web Crypto operations use .NET. Ed25519, X25519, AES-CTR, unpadded AES-KW, RSA generation with a different public exponent, labeled OAEP, custom PSS salt lengths and other GCM tag or nonce sizes require OpenSSL 3. The first such operation reports the missing library if the host cannot load libcrypto.so.3 on Linux or the bundled libcrypto.3.dylib on macOS.
 
 | Numbers | C# behavior |

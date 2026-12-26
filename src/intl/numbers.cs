@@ -5,6 +5,8 @@ using static intl_parts;
 
 public static unsafe class intl_numbers
 {
+    private static readonly delegate* unmanaged[Cdecl]<nint, int*, nint> unumf_resultAsValue = (delegate* unmanaged[Cdecl]<nint, int*, nint>)HostIcu.Symbol("unumf_resultAsValue");
+    private static readonly delegate* unmanaged[Cdecl]<nint, int*, nint> unumrf_resultAsValue = (delegate* unmanaged[Cdecl]<nint, int*, nint>)HostIcu.Symbol("unumrf_resultAsValue");
     private static readonly delegate* unmanaged[Cdecl]<nint, double, nint, int*, void> unumf_formatDouble = (delegate* unmanaged[Cdecl]<nint, double, nint, int*, void> )HostIcu.Symbol("unumf_formatDouble");
     private static readonly delegate* unmanaged[Cdecl]<nint, double, double, nint, int*, void> unumrf_formatDoubleRange = (delegate* unmanaged[Cdecl]<nint, double, double, nint, int*, void> )HostIcu.Symbol("unumrf_formatDoubleRange");
     private static readonly delegate* unmanaged[Cdecl]<nint, byte*, int, nint, int*, void> unumf_formatDecimal = (delegate* unmanaged[Cdecl]<nint, byte*, int, nint, int*, void> )HostIcu.Symbol("unumf_formatDecimal");
@@ -78,15 +80,6 @@ public static unsafe class intl_numbers
         return result;
     }
 
-    internal static nint ResultValue(nint result, string prefix)
-    {
-        int status = 0;
-        nint value = ((delegate* unmanaged[Cdecl]<nint, int*, nint> )HostIcu.Symbol(prefix + "_resultAsValue"))(result, &status);
-        if (status > 0 || value == 0)
-            throw intl_icu.Invalid("Missing formatted result");
-        return value;
-    }
-
     internal static nint Format(NativeNumber h, double number)
     {
         ObjectDisposedException.ThrowIf(h.Single == 0, h);
@@ -132,9 +125,8 @@ public static unsafe class intl_numbers
                 throw intl_icu.Invalid("Invalid unit");
     }
 
-    internal static NativeParts Parts(nint result, string prefix, double start, double end, string? unit)
+    internal static NativeParts Parts(nint value, bool range, double start, double end, string? unit)
     {
-        nint value = ResultValue(result, prefix);
         string text = IcuFormatted.Text(value);
         var positions = IcuFormatted.Fields(value);
         var output = new List<Part>();
@@ -164,8 +156,8 @@ public static unsafe class intl_numbers
             }
 
             double number = side == 1 ? end : start;
-            string? source = prefix == "unumrf" ? side == 0 ? "startRange" : side == 1 ? "endRange" : "shared" : null;
-            string? label = owner >= 0 && prefix == "ureldatefmt" ? unit : null;
+            string? source = range ? side == 0 ? "startRange" : side == 1 ? "endRange" : "shared" : null;
+            string? label = owner >= 0 && unit is { Length: > 0 } ? unit : null;
             output.Add(new Part(Kind(owner, unit is not null, number), text[at..stop], label, source));
             at = stop;
         }
@@ -193,7 +185,7 @@ public static unsafe class intl_numbers
     {
         try
         {
-            return IcuFormatted.Text(ResultValue(Format(h, value), "unumf"));
+            return IcuFormatted.Text(IcuFormatted.Value(Format(h, value), unumf_resultAsValue));
         }
         finally
         {
@@ -205,7 +197,7 @@ public static unsafe class intl_numbers
     {
         try
         {
-            return IcuFormatted.Text(ResultValue(Range(h, start, end), "unumrf"));
+            return IcuFormatted.Text(IcuFormatted.Value(Range(h, start, end), unumrf_resultAsValue));
         }
         finally
         {
@@ -217,7 +209,7 @@ public static unsafe class intl_numbers
     {
         try
         {
-            return Parts(Format(h, value), "unumf", value, value, unit ? "" : null);
+            return Parts(IcuFormatted.Value(Format(h, value), unumf_resultAsValue), false, value, value, unit ? "" : null);
         }
         finally
         {
@@ -229,7 +221,7 @@ public static unsafe class intl_numbers
     {
         try
         {
-            return Parts(Range(h, start, end), "unumrf", start, end, unit ? "" : null);
+            return Parts(IcuFormatted.Value(Range(h, start, end), unumrf_resultAsValue), true, start, end, unit ? "" : null);
         }
         finally
         {
@@ -247,6 +239,6 @@ public static unsafe class intl_numbers
         if (status > 0)
             throw intl_icu.Invalid("Formatting decimal");
         double sign = value.StartsWith('-') ? -1 : 1;
-        return Parts(h.NumberResult, "unumf", sign, sign, null);
+        return Parts(IcuFormatted.Value(h.NumberResult, unumf_resultAsValue), false, sign, sign, null);
     }
 }

@@ -65,8 +65,8 @@ formatted parts use UTF-16 indices. Formatter owners retain native handles
 until the final result has been copied. The globals module re-exports the
 public types and operations without a second implementation.
 
-The collator, date, number and segment routines cache the ICU function
-pointers used for each value. The underlying libraries stay loaded for the
+Collation, segmentation and formatted results use cached ICU function
+pointers, including the conversion of each result into a value. The underlying libraries stay loaded for the
 life of the process. Both providers use one pinned zlib adapter for chunked
 input, flush modes, dictionary negotiation and gzip member boundaries.
 

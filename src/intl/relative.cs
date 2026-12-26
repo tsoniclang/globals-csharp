@@ -4,6 +4,7 @@ using static intl_parts;
 
 public static unsafe class intl_relative
 {
+    private static readonly delegate* unmanaged[Cdecl]<nint, int*, nint> ureldatefmt_resultAsValue = (delegate* unmanaged[Cdecl]<nint, int*, nint>)HostIcu.Symbol("ureldatefmt_resultAsValue");
     public sealed class NativeRelative : IDisposable
     {
         internal nint Handle;
@@ -69,7 +70,7 @@ public static unsafe class intl_relative
                 ((delegate* unmanaged[Cdecl]<nint, double, int, nint, int*, void> )HostIcu.Symbol(name))(handle.Handle, value, id, result, &status);
                 if (status > 0)
                     throw intl_icu.Invalid("Relative time");
-                return intl_numbers.Parts(result, "ureldatefmt", value, value, unit);
+                return intl_numbers.Parts(IcuFormatted.Value(result, ureldatefmt_resultAsValue), false, value, value, unit);
             }
             finally
             {

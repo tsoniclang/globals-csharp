@@ -6,6 +6,7 @@ using static intl_parts;
 
 public static unsafe class intl_lists
 {
+    private static readonly delegate* unmanaged[Cdecl]<nint, int*, nint> ulistfmt_resultAsValue = (delegate* unmanaged[Cdecl]<nint, int*, nint>)HostIcu.Symbol("ulistfmt_resultAsValue");
     public static NativeParts nativeList(intl_icu.NativeIntl service, string locale, string kind, string style, ReadOnlySpan<string> items)
     {
         byte[] id = IcuLocale.Utf8(locale);
@@ -32,9 +33,7 @@ public static unsafe class intl_lists
             if (status > 0 || result == 0)
                 throw intl_icu.Invalid("Creating list result");
             Write(formatter, items, result);
-            nint value = ((delegate* unmanaged[Cdecl]<nint, int*, nint> )HostIcu.Symbol("ulistfmt_resultAsValue"))(result, &status);
-            if (status > 0 || value == 0)
-                throw intl_icu.Invalid("Formatted list");
+            nint value = IcuFormatted.Value(result, ulistfmt_resultAsValue, "Formatted list");
             string text = IcuFormatted.Text(value);
             var parts = new List<Part>();
             foreach (var field in IcuFormatted.Fields(value))

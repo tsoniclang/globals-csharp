@@ -6,6 +6,7 @@ using static intl_parts;
 
 public static unsafe class intl_dates
 {
+    private static readonly delegate* unmanaged[Cdecl]<nint, int*, nint> udtitvfmt_resultAsValue = (delegate* unmanaged[Cdecl]<nint, int*, nint>)HostIcu.Symbol("udtitvfmt_resultAsValue");
     private static readonly delegate* unmanaged[Cdecl]<nint, double, char*, int, nint, int*, int> udat_formatForFields = (delegate* unmanaged[Cdecl]<nint, double, char*, int, nint, int*, int> )HostIcu.Symbol("udat_formatForFields");
     private static readonly delegate* unmanaged[Cdecl]<int*, nint> ufieldpositer_open = (delegate* unmanaged[Cdecl]<int*, nint> )HostIcu.Symbol("ufieldpositer_open");
     private static readonly delegate* unmanaged[Cdecl]<nint, void> ufieldpositer_close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ufieldpositer_close");
@@ -196,7 +197,7 @@ public static unsafe class intl_dates
                 udtitvfmt_formatToResult(date.Pair, Time(start), Time(end), result, &status);
                 if (status > 0)
                     throw intl_icu.Invalid("Formatting date range");
-                nint value = intl_numbers.ResultValue(result, "udtitvfmt");
+                nint value = IcuFormatted.Value(result, udtitvfmt_resultAsValue);
                 return Parts(IcuFormatted.Text(value), IcuFormatted.Fields(value), true);
             }
             finally

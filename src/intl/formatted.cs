@@ -13,6 +13,15 @@ internal static unsafe class IcuFormatted
     private static readonly delegate* unmanaged[Cdecl]<nint, int*, int*, int*, void> ucfpos_getIndexes = (delegate* unmanaged[Cdecl]<nint, int*, int*, int*, void> )HostIcu.Symbol("ucfpos_getIndexes");
 
     internal readonly record struct Field(int Category, int Id, int Start, int End);
+    internal static nint Value(nint result, delegate* unmanaged[Cdecl]<nint, int*, nint> extract, string error = "Missing formatted result")
+    {
+        int status = 0;
+        nint value = extract(result, &status);
+        if (status > 0 || value == 0)
+            throw intl_icu.Invalid(error);
+        return value;
+    }
+
     internal static string Text(nint value)
     {
         int length = 0, status = 0;

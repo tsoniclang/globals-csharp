@@ -8,7 +8,7 @@ Parse whole tokens as on Mojo, using explicit checked radix accumulation and inv
 
 ## Timers
 
-One owner schedules and cancels each registration. A timer thread only posts readiness. A generation invalidates a post on refresh or cancellation. Detach one-shot handles before invocation, release the environment after the final invocation and cancel pending registrations on loop shutdown. A referenced timer keeps the program loop alive through SynchronizationContext.OperationStarted and OperationCompleted. The loop supplies its end token through IServiceProvider.
+One owner schedules and cancels each registration. A timer thread only posts readiness. A generation invalidates a post on refresh or cancellation. Detach one-shot handles before invocation, release the environment after the final invocation and cancel pending registrations on loop shutdown. A timer can wake a waiting program. The reference flag is observable, but no timer or other listener prolongs execution after main and background work have finished. The loop supplies its end token through IServiceProvider.
 
 ## Console and encodings
 
@@ -42,7 +42,7 @@ Unix listeners retain their containing directory and check the socket type, devi
 
 The portable API owns Web Crypto policy, usages and permitted formats. Native key handles retain an independent public key, clear secret material on release and serialize access to each provider. Agreement takes both locks in handle order. All native exports check extractability. Use System.Security.Cryptography for supported operations. Choose OpenSSL 3 before calling an operation only for Ed25519, X25519, AES-CTR, unpadded AES-KW, nonstandard RSA generation, OAEP labels, other PSS salt sizes and GCM lengths outside the host API. Clear and inspect the thread error queue within one synchronous operation. A failed authentication clears the output buffer.
 
-Fetch uses the same socket and TLS providers as the portable HTTP engine. A Blob slice shares immutable backing bytes. A WebSocket frame reserves its final size once, writes network byte order lengths and applies the four-byte mask in place in the destination.
+Fetch uses the same socket and TLS providers as the portable HTTP engine. Blob storage takes ownership of its input array. A slice shares the immutable backing bytes. A public read returns an independent array. A WebSocket frame reserves its final size once, writes network byte order lengths and applies the four-byte mask in place in the destination.
 
 ## Native dependencies
 

@@ -14,7 +14,7 @@ public static class fetch_blob
         public override bool Equals(object? other) => Equals(other as NativeBlob);
         public override int GetHashCode() => HashCode.Combine(Data, Start, End, Media);
     }
-    public static NativeBlob storeBytes(ReadOnlySpan<byte> data, string media) => new(data.IsEmpty ? new byte[0] : data.ToArray(), 0, data.Length, media);
+    public static NativeBlob storeBytes(byte[] data, string media) => new(data, 0, data.Length, media);
     public static NativeBlob byteRange(NativeBlob blob, long start, long end, string media) =>
         new(blob.Data, checked(blob.Start + (int)start), checked(blob.Start + (int)end), media);
     public static byte[] readBytes(NativeBlob blob) => blob.Data.AsSpan(blob.Start, blob.End - blob.Start).ToArray();

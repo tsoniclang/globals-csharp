@@ -5,12 +5,6 @@ public static class subscriptions_report
 {
     public static void nativeReport(string text)
     {
-        var loop = ProgramDispatch.Current;
-        loop.OperationStarted();
-        loop.Post(_ =>
-        {
-            loop.OperationCompleted();
-            throw new Exception(text);
-        }, null);
+        ProgramDispatch.Current.Post(static state => throw new Exception((string)state!), text);
     }
 }

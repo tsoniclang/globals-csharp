@@ -32,7 +32,7 @@ internal sealed class Timers : SynchronizationContext, IServiceProvider, IDispos
     {
         Action Count() => new Callback(this, () => {}).Call;
         var once = timers.nativeSetImmediate(Count());
-        Check(fired == 0 && active == 1);
+        Check(fired == 0 && active == 0 && timers.nativeHasRef(once));
         Pump();
         Check(fired == 1 && released == 1 && active == 0 && !timers.nativeHasRef(once) && !timers.nativeCancelled(once));
         var stale = timers.nativeSetImmediate(Count());
@@ -54,14 +54,14 @@ internal sealed class Timers : SynchronizationContext, IServiceProvider, IDispos
         timers.nativeUnref(large);
         Check(!timers.nativeHasRef(large) && active == 0);
         timers.nativeRef(large);
-        Check(timers.nativeHasRef(large) && active == 1);
+        Check(timers.nativeHasRef(large) && active == 0);
         var socket = websocket_lifetime.launch(Count());
         Pump();
-        Check(released == 3 && active == 2 && fired == 3);
+        Check(released == 3 && active == 0 && fired == 3);
         timers.nativeCancel(socket);
         Check(released == 3);
         Pump();
-        Check(released == 4 && active == 1);
+        Check(released == 4 && active == 0);
         var second = websocket_lifetime.launch(Count());
         Pump();
         timers.nativeCancel(second);

@@ -33,7 +33,7 @@ internal sealed class Clock : SynchronizationContext, IServiceProvider
         nativeRecord("a", "mark", 1, 0, "one");
         nativeObserve(observer, ["mark"], true, true);
         nativeRecord("b", "mark", 2, 0, null);
-        if (loop.active != 1 || calls != 0) throw new Exception();
+        if (loop.active != 0 || loop.ready == null || calls != 0) throw new Exception();
         loop.ready!();
         var records = nativeTake(observer);
         if (calls != 1 || nativeCount(records) != 2 || nativeDetail(records, 0) != "one") throw new Exception();

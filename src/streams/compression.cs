@@ -1,0 +1,145 @@
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+
+public static unsafe partial class streams_compression
+{
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ZStream
+    {
+        public IntPtr NextIn;
+        public uint AvailIn;
+        public nuint TotalIn;
+        public IntPtr NextOut;
+        public uint AvailOut;
+        public nuint TotalOut;
+        public IntPtr Message, State, Alloc, Free, Opaque;
+        public int DataType;
+        public nuint Adler, Reserved;
+    }
+    private static partial class Linux
+    {
+        [LibraryImport("libz.so.1", EntryPoint = "zlibVersion")] internal static partial IntPtr Version();
+        [LibraryImport("libz.so.1", EntryPoint = "inflateInit2_")] internal static partial int InflateInit(ZStream* s, int window, IntPtr version, int size);
+        [LibraryImport("libz.so.1", EntryPoint = "deflateInit2_")] internal static partial int DeflateInit(ZStream* s, int level, int method, int window, int memory, int strategy, IntPtr version, int size);
+        [LibraryImport("libz.so.1", EntryPoint = "inflate")] internal static partial int Inflate(ZStream* s, int flush);
+        [LibraryImport("libz.so.1", EntryPoint = "deflate")] internal static partial int Deflate(ZStream* s, int flush);
+        [LibraryImport("libz.so.1", EntryPoint = "inflateReset")] internal static partial int Reset(ZStream* s);
+        [LibraryImport("libz.so.1", EntryPoint = "inflateEnd")] internal static partial int InflateEnd(ZStream* s);
+        [LibraryImport("libz.so.1", EntryPoint = "deflateEnd")] internal static partial int DeflateEnd(ZStream* s);
+    }
+    private static partial class Mac
+    {
+        [LibraryImport("libz.1.dylib", EntryPoint = "zlibVersion")] internal static partial IntPtr Version();
+        [LibraryImport("libz.1.dylib", EntryPoint = "inflateInit2_")] internal static partial int InflateInit(ZStream* s, int window, IntPtr version, int size);
+        [LibraryImport("libz.1.dylib", EntryPoint = "deflateInit2_")] internal static partial int DeflateInit(ZStream* s, int level, int method, int window, int memory, int strategy, IntPtr version, int size);
+        [LibraryImport("libz.1.dylib", EntryPoint = "inflate")] internal static partial int Inflate(ZStream* s, int flush);
+        [LibraryImport("libz.1.dylib", EntryPoint = "deflate")] internal static partial int Deflate(ZStream* s, int flush);
+        [LibraryImport("libz.1.dylib", EntryPoint = "inflateReset")] internal static partial int Reset(ZStream* s);
+        [LibraryImport("libz.1.dylib", EntryPoint = "inflateEnd")] internal static partial int InflateEnd(ZStream* s);
+        [LibraryImport("libz.1.dylib", EntryPoint = "deflateEnd")] internal static partial int DeflateEnd(ZStream* s);
+    }
+    public sealed class NativeCodec : IDisposable
+    {
+        private ZStream* stream;
+        private readonly bool decode, members;
+        private readonly CodecInput input = new();
+        private readonly byte[] output = new byte[65536];
+        private bool boundary, padding, disposed = true;
+        internal NativeCodec(int window, bool decode, bool members)
+        {
+            if (members && (!decode || window != 31)) throw new ArgumentException("Multiple members require a gzip decoder");
+            this.decode = decode; this.members = members;
+            bool mac = OperatingSystem.IsMacOS();
+            IntPtr version = mac ? Mac.Version() : Linux.Version();
+            int size = sizeof(ZStream);
+            // zlib records the address of this structure between calls.
+            stream = (ZStream*)NativeMemory.AllocZeroed((nuint)size);
+            try
+            {
+                int status = decode
+                    ? (mac ? Mac.InflateInit(stream, window, version, size)
+                           : Linux.InflateInit(stream, window, version, size))
+                    : (mac ? Mac.DeflateInit(stream, -1, 8, window, 8, 0, version, size)
+                           : Linux.DeflateInit(stream, -1, 8, window, 8, 0, version, size));
+                if (status != 0) throw new InvalidDataException($"Z_STREAM_ERROR: zlib initialization failed: {status}");
+                disposed = false;
+            }
+            catch
+            {
+                NativeMemory.Free(stream);
+                stream = null;
+                throw;
+            }
+        }
+
+        ~NativeCodec() { Dispose(); }
+        public void Dispose()
+        {
+            if (disposed) return;
+            disposed = true;
+            if (OperatingSystem.IsMacOS()) { if (decode) Mac.InflateEnd(stream); else Mac.DeflateEnd(stream); }
+            else { if (decode) Linux.InflateEnd(stream); else Linux.DeflateEnd(stream); }
+            NativeMemory.Free(stream); stream = null;
+            GC.SuppressFinalize(this);
+        }
+        internal void Put(byte[] data, bool final)
+        {
+            ObjectDisposedException.ThrowIf(disposed, this);
+            if (!padding) input.Begin(data, final);
+        }
+        internal byte[]? Next()
+        {
+            ObjectDisposedException.ThrowIf(disposed, this);
+            if (input.Failure is not null) throw new InvalidDataException(input.Failure);
+            if (!input.Pending) return null;
+            try { return Pull(); }
+            catch (Exception error) { input.Fail(error.Message); throw; }
+            finally { GC.KeepAlive(this); }
+        }
+        private byte[]? Pull()
+        {
+            if (boundary && input.Data.Length == 0) { input.Consumed(true); return null; }
+            while (true)
+            {
+                if (boundary)
+                {
+                    if (input.Data[input.Offset] == 0) { padding = true; input.Consumed(true); return null; }
+                    int reset = OperatingSystem.IsMacOS() ? Mac.Reset(stream) : Linux.Reset(stream);
+                    if (reset != 0) throw new InvalidDataException("Z_STREAM_ERROR: Cannot reset gzip inflater");
+                    boundary = false;
+                }
+                int before = input.Data.Length - input.Offset;
+                int status;
+                fixed (byte* source = input.Data, target = output)
+                {
+                    stream->NextIn = before == 0 ? IntPtr.Zero : (IntPtr)(source + input.Offset);
+                    stream->AvailIn = (uint)before;
+                    stream->NextOut = (IntPtr)target; stream->AvailOut = (uint)output.Length;
+                    int mode = input.Final ? 4 : 0;
+                    status = OperatingSystem.IsMacOS() ? (decode ? Mac.Inflate(stream, mode) : Mac.Deflate(stream, mode)) : (decode ? Linux.Inflate(stream, mode) : Linux.Deflate(stream, mode));
+                    input.Offset += before - (int)stream->AvailIn;
+                    stream->NextIn = IntPtr.Zero; stream->NextOut = IntPtr.Zero;
+                }
+                int count = output.Length - (int)stream->AvailOut;
+                int consumed = before - (int)stream->AvailIn;
+                if (status == 1)
+                {
+                    if (stream->AvailIn != 0 && !members) throw new InvalidDataException("Unexpected bytes after compressed data");
+                    boundary = members;
+                    if (!boundary || stream->AvailIn == 0) input.Consumed(!boundary || input.Final);
+                }
+                else if (status == 2) throw new InvalidDataException("Z_NEED_DICT: Missing dictionary");
+                else if (status != 0 && status != -5) throw new InvalidDataException($"Invalid compressed data: {status}");
+                else if (stream->AvailIn == 0 && !input.Final && count < output.Length) input.Consumed(false);
+                else if (consumed == 0 && count == 0) throw new InvalidDataException("Incomplete compressed data");
+                if (count != 0) return output.AsSpan(0, count).ToArray();
+                if (!input.Pending) return null;
+            }
+        }
+    }
+
+    public static NativeCodec nativeCodec(int window, bool decompress, bool members) => new(window, decompress, members);
+    public static void nativePut(NativeCodec codec, byte[] data, bool finish) => codec.Put(data, finish);
+    public static byte[]? nativeNext(NativeCodec codec) => codec.Next();
+}

@@ -23,3 +23,7 @@ Use the portable scalar codecs, abort subscriptions and event listener ordering.
 Performance entries use a monotonic clock offset by process age. Buffered observers share the thread timeline, collect matching records in insertion order and post one notification per batch.
 
 Every retained callback uses Kept. Ending detaches it before another call can start, and releases the captured environment exactly once after the last active invocation returns.
+
+## Streams
+
+Queueing, backpressure, piping and transforms are portable. BrotliDecoder exposes incremental consumption directly. The .NET stream wrappers for deflate cannot report a member boundary and the exact remaining input, so use the host zlib ABI for those codecs. Pin input and output only during each codec call. Latch the first codec failure.

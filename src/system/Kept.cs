@@ -9,11 +9,14 @@ internal sealed class Kept<T>(T handler) where T : Delegate
     internal bool Ended { get; private set; }
 
     internal void Call(Action<T> invoke, bool last = false)
+        => Call(invoke, static (callback, action) => action(callback), last);
+
+    internal void Call<TState>(TState state, Action<T, TState> invoke, bool last = false)
     {
         if (Ended) return;
         active++;
         if (last) Ended = true;
-        try { invoke(target!); }
+        try { invoke(target!, state); }
         finally
         {
             active--;

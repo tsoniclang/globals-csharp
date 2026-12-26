@@ -1,0 +1,9 @@
+{
+  "name": "@tsonic/globals-csharp",
+  "version": "0.3.0",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "files": ["src", "tsonic.json", "globals-csharp.csproj"],
+  "scripts": { "check:structure": "node test/structure.mjs" }
+}

@@ -1,0 +1,9 @@
+{
+    "name": "js:",
+    "targets": [
+        "csharp"
+    ],
+    "internal": [
+        "timers/handles"
+    ]
+}

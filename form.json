@@ -1,0 +1,15 @@
+{
+    "globals-mojo": {
+        "commit": "a8a830720ffccf02e57bbd8bead66ea1f55acc35",
+        "files": [
+            "src/math.rules.json",
+            "src/math.ts",
+            "src/number.rules.json",
+            "src/number.ts",
+            "src/timers.rules.json",
+            "src/timers.ts",
+            "src/timers/handles.rules.json",
+            "src/timers/handles.ts"
+        ]
+    }
+}

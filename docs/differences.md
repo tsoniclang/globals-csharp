@@ -12,3 +12,5 @@ The TLS implementation uses SslStream and the platform certificate store. The fo
 | getCiphers() | SslStream exposes the negotiated suite and has no query for all enabled suites. |
 
 Sessions use TLS 1.2 or 1.3 within the requested range. The host supplies the default cipher and curve policies. A server requesting client certificates performs a full handshake on reconnect.
+
+Most Web Crypto operations use .NET. Ed25519, X25519, AES-CTR, RSA generation with a different public exponent, labeled OAEP, custom PSS salt lengths and other GCM tag or nonce sizes require OpenSSL 3. The first such operation reports the missing library if the host cannot load libcrypto.so.3 on Linux or libcrypto.3.dylib on macOS.

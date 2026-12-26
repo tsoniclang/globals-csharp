@@ -37,3 +37,9 @@ Keep address lookup flags, service names and resolver order through getaddrinfo 
 Use the same ordered host errno table for socket, file and process errors and os.constants. A blocked writer copies at most 64 KiB into SendAsync. The existing writer waits for readiness and acknowledges the completed byte count on its retry at the same offset. This keeps shutdown after the final accepted byte and avoids polling during backpressure.
 
 Unix listeners retain their containing directory and check the socket type, device and inode there before unlinking. A peek that consumes a connection reset saves it for the read, so a closing read can treat it as EOF. Both peers restrict TLS to the intersection with versions 1.2 and 1.3 at session creation. Read one plaintext record and retain its unread suffix in the session. A record consumed in full does not prevent connection reuse.
+
+## Web Crypto and network clients
+
+The portable API owns Web Crypto policy, usages and permitted formats. Native key handles retain an independent public key, clear secret material on release and serialize access to each provider. Agreement takes both locks in handle order. All native exports check extractability. Use System.Security.Cryptography for supported operations. Choose OpenSSL 3 before calling an operation only for Ed25519, X25519, AES-CTR, nonstandard RSA generation, OAEP labels, other PSS salt sizes and GCM lengths outside the host API. Clear and inspect the thread error queue within one synchronous operation. A failed authentication clears the output buffer.
+
+Fetch uses the same socket and TLS providers as the portable HTTP engine. A Blob slice shares immutable backing bytes. A WebSocket frame reserves its final size once, writes network byte order lengths and applies the four-byte mask in place in the destination.

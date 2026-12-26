@@ -91,7 +91,7 @@ public static class crypto_cipher
         }
     }
 
-    public static Task<byte[]> cipherBytes(NativeCipher options, NativeCryptoKey k, byte[] data, bool encrypt) => Task.Run(() =>
+    public static Task<byte[]> cipherBytes(NativeCipher options, NativeCryptoKey k, byte[] data, bool encrypt) => crypto_bytes.Operation(() =>
     {
         lock (k.Gate)
         {
@@ -119,6 +119,7 @@ public static class crypto_cipher
             {
                 "AES-CBC" => Cbc(options, key, data, encrypt),
                 "AES-CTR" => Counter(options, key, data),
+                "AES-KW" => CryptoEvp.Wrap(key, data, encrypt),
                 "AES-GCM" => Gcm(options, key, data, encrypt),
                 _ => throw new ArgumentException("Invalid cipher")};
         }

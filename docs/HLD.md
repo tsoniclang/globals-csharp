@@ -40,6 +40,10 @@ Unix listeners retain their containing directory and check the socket type, devi
 
 ## Web Crypto and network clients
 
-The portable API owns Web Crypto policy, usages and permitted formats. Native key handles retain an independent public key, clear secret material on release and serialize access to each provider. Agreement takes both locks in handle order. All native exports check extractability. Use System.Security.Cryptography for supported operations. Choose OpenSSL 3 before calling an operation only for Ed25519, X25519, AES-CTR, nonstandard RSA generation, OAEP labels, other PSS salt sizes and GCM lengths outside the host API. Clear and inspect the thread error queue within one synchronous operation. A failed authentication clears the output buffer.
+The portable API owns Web Crypto policy, usages and permitted formats. Native key handles retain an independent public key, clear secret material on release and serialize access to each provider. Agreement takes both locks in handle order. All native exports check extractability. Use System.Security.Cryptography for supported operations. Choose OpenSSL 3 before calling an operation only for Ed25519, X25519, AES-CTR, unpadded AES-KW, nonstandard RSA generation, OAEP labels, other PSS salt sizes and GCM lengths outside the host API. Clear and inspect the thread error queue within one synchronous operation. A failed authentication clears the output buffer.
 
 Fetch uses the same socket and TLS providers as the portable HTTP engine. A Blob slice shares immutable backing bytes. A WebSocket frame reserves its final size once, writes network byte order lengths and applies the four-byte mask in place in the destination.
+
+## Native dependencies
+
+Linux uses the system libcrypto.so.3. For macOS arm64 both library packages ship the same OpenSSL 3 libcrypto, built from a pinned release with its source checksum verified and its licence included. A security release of OpenSSL requires a new release of both packages. Select runtimes/<rid>/native assets at build and publish, including NativeAOT. Load bundled libraries only from beside the program on first use.

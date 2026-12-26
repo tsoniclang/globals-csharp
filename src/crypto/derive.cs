@@ -91,6 +91,6 @@ public static class crypto_derive
                 return Derive(input, key, length);
     }
 
-    public static Task<byte[]> bits(NativeDerivation input, NativeCryptoKey key, int length) => Task.Run(() => Locked(input, key, length));
-    public static Task<NativeCryptoKey> derived(NativeDerivation input, NativeCryptoKey key, NativeSpec output) => Task.Run(() => new NativeCryptoKey(output, Locked(input, key, output.Length ?? throw new ArgumentException("Missing key length")), null));
+    public static Task<byte[]> bits(NativeDerivation input, NativeCryptoKey key, int length) => crypto_bytes.Operation(() => Locked(input, key, length));
+    public static Task<NativeCryptoKey> derived(NativeDerivation input, NativeCryptoKey key, NativeSpec output) => crypto_bytes.Operation(() => new NativeCryptoKey(output, Locked(input, key, output.Length ?? throw new ArgumentException("Missing key length")), null));
 }

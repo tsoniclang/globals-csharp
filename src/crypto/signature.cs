@@ -30,12 +30,12 @@ public static class crypto_signature
             _ => HMACSHA512.HashData(secret, data)};
     }
 
-    public static Task<byte[]> signMac(NativeCryptoKey k, byte[] data) => Task.Run(() =>
+    public static Task<byte[]> signMac(NativeCryptoKey k, byte[] data) => crypto_bytes.Operation(() =>
     {
         lock (k.Gate)
             return Mac(k, data);
     });
-    public static Task<bool> verifyMac(NativeCryptoKey k, byte[] data, byte[] signature) => Task.Run(() =>
+    public static Task<bool> verifyMac(NativeCryptoKey k, byte[] data, byte[] signature) => crypto_bytes.Operation(() =>
     {
         lock (k.Gate)
         {
@@ -65,7 +65,7 @@ public static class crypto_signature
         return input.Salt != digestSize;
     }
 
-    public static Task<byte[]> sign(SigningInput input, byte[] data) => Task.Run(() =>
+    public static Task<byte[]> sign(SigningInput input, byte[] data) => crypto_bytes.Operation(() =>
     {
         lock (input.Key.Gate)
         {
@@ -85,7 +85,7 @@ public static class crypto_signature
                 _ => throw new PlatformNotSupportedException("Unsupported signature key")};
         }
     });
-    public static Task<bool> verify(SigningInput input, byte[] signature, byte[] data) => Task.Run(() =>
+    public static Task<bool> verify(SigningInput input, byte[] signature, byte[] data) => crypto_bytes.Operation(() =>
     {
         lock (input.Key.Gate)
         {

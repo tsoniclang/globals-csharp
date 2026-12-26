@@ -5,6 +5,16 @@ using static crypto_handles;
 
 public static class crypto_bytes
 {
+    internal static Task<T> Operation<T>(Func<T> work) => Task.Run(() =>
+    {
+        try { return work(); }
+        catch (Exception e) when ((e is CryptographicException or ArgumentException or FormatException or OverflowException)
+            && !e.Message.StartsWith("ERR_", StringComparison.Ordinal))
+        {
+            throw new CryptographicException("ERR_INVALID_ARG_VALUE: " + e.Message, e);
+        }
+    });
+
     [ThreadStatic]
     private static NativeSubtleCrypto? subtle;
     public static NativeSubtleCrypto nativeSubtle() => subtle ??= new();
@@ -22,7 +32,7 @@ public static class crypto_bytes
         "SHA-384" => HashAlgorithmName.SHA384,
         "SHA-512" => HashAlgorithmName.SHA512,
         _ => throw new ArgumentException("Unsupported digest")};
-    public static Task<byte[]> digestBytes(string algorithm, byte[] data) => Task.Run(() =>
+    public static Task<byte[]> digestBytes(string algorithm, byte[] data) => crypto_bytes.Operation(() =>
     {
         HashAlgorithmName name = Hash(algorithm);
         if (name == HashAlgorithmName.SHA1)

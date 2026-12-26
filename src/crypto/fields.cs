@@ -46,7 +46,7 @@ public static class crypto_fields
             CryptographicOperations.ZeroMemory(p.D);
     }
 
-    public static Task<NativeCryptoKey> importPublic(NativeSpec spec, byte[] data) => Task.Run(() =>
+    public static Task<NativeCryptoKey> importPublic(NativeSpec spec, byte[] data) => crypto_bytes.Operation(() =>
     {
         if (spec.Name is "Ed25519" or "X25519")
             return new NativeCryptoKey(spec, CryptoEvp.ImportRaw(spec.Name, data, false));
@@ -75,7 +75,7 @@ public static class crypto_fields
             key?.Dispose();
         }
     });
-    public static Task<byte[]> exportPublic(NativeCryptoKey key) => Task.Run(() =>
+    public static Task<byte[]> exportPublic(NativeCryptoKey key) => crypto_bytes.Operation(() =>
     {
         lock (key.Gate)
         {
@@ -149,7 +149,7 @@ public static class crypto_fields
         return algorithm;
     }
 
-    public static Task<NativeCryptoKey> importFields(NativeSpec spec, string[] fields) => Task.Run(() =>
+    public static Task<NativeCryptoKey> importFields(NativeSpec spec, string[] fields) => crypto_bytes.Operation(() =>
     {
         byte[][] values = new byte[fields.Length][];
         try
@@ -208,7 +208,7 @@ public static class crypto_fields
         finally { Wipe(p); }
     }
 
-    public static Task<string[]> exportFields(NativeCryptoKey key) => Task.Run<string[]>(() =>
+    public static Task<string[]> exportFields(NativeCryptoKey key) => crypto_bytes.Operation<string[]>(() =>
     {
         lock (key.Gate)
         {

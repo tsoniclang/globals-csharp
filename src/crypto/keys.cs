@@ -79,7 +79,7 @@ public static class crypto_keys
         }
     }
 
-    public static Task<NativeCryptoKey> generateSecret(NativeSpec spec) => Task.Run(() =>
+    public static Task<NativeCryptoKey> generateSecret(NativeSpec spec) => crypto_bytes.Operation(() =>
     {
         int bits = spec.Length ?? throw new ArgumentException("Missing secret length");
         if (bits <= 0 || bits % 8 != 0)
@@ -116,7 +116,7 @@ public static class crypto_keys
         finally { CryptographicOperations.ZeroMemory(der); }
     }
 
-    public static Task<NativePair> generatePair(NativeSpec pub, NativeSpec priv, int modulus, byte[] exponent) => Task.Run(() =>
+    public static Task<NativePair> generatePair(NativeSpec pub, NativeSpec priv, int modulus, byte[] exponent) => crypto_bytes.Operation(() =>
     {
         if (pub.Name is "Ed25519" or "X25519")
         {
@@ -185,7 +185,7 @@ public static class crypto_keys
         return RSA.Create();
     }
 
-    public static Task<NativeCryptoKey> importDer(NativeSpec spec, byte[] data) => Task.Run(() =>
+    public static Task<NativeCryptoKey> importDer(NativeSpec spec, byte[] data) => crypto_bytes.Operation(() =>
     {
         if (spec.Name is "Ed25519" or "X25519")
         {
@@ -242,7 +242,7 @@ public static class crypto_keys
         }
     }
 
-    public static Task<byte[]> exportDer(NativeCryptoKey key) => Task.Run(() =>
+    public static Task<byte[]> exportDer(NativeCryptoKey key) => crypto_bytes.Operation(() =>
     {
         lock (key.Gate)
         {

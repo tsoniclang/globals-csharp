@@ -12,6 +12,7 @@ internal static class WebCryptoProbe
     public static async Task Main()
     {
         await Secrets();
+        await Wrap();
         await Symmetric();
         foreach (string name in new[] { "Ed25519", "X25519", "ECDH", "ECDSA", "RSA-PSS", "RSA-OAEP" })
             await Pair(name);
@@ -39,6 +40,22 @@ internal static class WebCryptoProbe
         }
     }
 
+    private static async Task Wrap()
+    {
+        byte[] material = Convert.FromHexString("00112233445566778899AABBCCDDEEFF");
+        byte[] kek = Convert.FromHexString("000102030405060708090A0B0C0D0E0F");
+        using var key = await importSecret(nativeSpec("AES-KW", null, null, 128), kek);
+        var options = nativeCipher("AES-KW", [], [], 0);
+        byte[] wrapped = await cipherBytes(options, key, material, true);
+        if (Convert.ToHexString(wrapped) != "1FA68B0A8112B447AEF34BD8FB5A7B829D3E862371D2CFE5")
+            throw new Exception("RFC 3394 section 4.1");
+        byte[] output = await cipherBytes(options, key, wrapped, false);
+        if (!CryptographicOperations.FixedTimeEquals(output, material)) throw new Exception("unwrap");
+        wrapped[0] ^= 1;
+        try { await cipherBytes(options, key, wrapped, false); throw new Exception("unwrap accepted"); }
+        catch (CryptographicException e) when (e.Message.StartsWith("ERR_INVALID_ARG_VALUE:")) { }
+    }
+
     private static async Task Symmetric()
     {
         foreach (var mode in new[] { ("AES-CBC", 16, 0), ("AES-CTR", 16, 2), ("AES-GCM", 12, 128), ("AES-GCM", 18, 64) })
@@ -54,7 +71,9 @@ internal static class WebCryptoProbe
             if (mode.Item1 != "AES-GCM") continue;
             cipher[^1] ^= 1;
             try { await cipherBytes(settings, key, cipher, false); throw new Exception("tag accepted"); }
-            catch (CryptographicException) { }
+            catch (CryptographicException ex) when (ex.Message.StartsWith("ERR_INVALID_ARG_VALUE:")) { }
+            try { await cipherBytes(settings, key, [], false); throw new Exception("empty accepted"); }
+            catch (CryptographicException ex) when (ex.Message.StartsWith("ERR_INVALID_ARG_VALUE:")) { }
         }
     }
 

@@ -10,8 +10,7 @@ public static class streams_brotli
         internal BrotliDecoder Decoder;
         internal readonly CodecInput Input = new();
         internal readonly byte[] Block = new byte[65536];
-        ~NativeBrotli() { Dispose(); }
-        public void Dispose() { Decoder.Dispose(); GC.SuppressFinalize(this); }
+        public void Dispose() => Decoder.Dispose();
     }
     public static NativeBrotli nativeBrotli() => new();
     public static void putBrotli(NativeBrotli decoder, byte[] data, bool finish)

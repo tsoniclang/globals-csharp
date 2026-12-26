@@ -27,3 +27,9 @@ Every retained callback uses Kept. Ending detaches it before another call can st
 ## Streams
 
 Queueing, backpressure, piping and transforms are portable. BrotliDecoder exposes incremental consumption directly. The .NET stream wrappers for deflate cannot report a member boundary and the exact remaining input, so use the host zlib ABI for those codecs. Pin input and output only during each codec call. Latch the first codec failure.
+
+## URLs and network connections
+
+The portable parser calls ICU for nontransitional UTS 46 conversion. IdnMapping enforces DNS length limits that the URL parser ignores. Use the matching ICU libraries already loaded by the host and resolve each entry once.
+
+Keep address lookup flags, service names and resolver order through getaddrinfo and getnameinfo. A Socket owns one transport and interrupts outstanding operations on close. The connection module owns the queue for each direction. SslStream carries plaintext directly through NetworkStream, so only the native TLS declaration module changes. The server selection callback hands the name back to the program as a task and awaits the selected options. Disable session resumption on listeners requesting client certificates or selecting by name. The pool limits idle sockets per key and in total. Its expiry timer posts to the owning thread and does not keep the loop alive.

@@ -39,6 +39,22 @@ public static unsafe partial class streams_compression
         [LibraryImport("libz.1.dylib", EntryPoint = "inflateEnd")] internal static partial int InflateEnd(ZStream* s);
         [LibraryImport("libz.1.dylib", EntryPoint = "deflateEnd")] internal static partial int DeflateEnd(ZStream* s);
     }
+    private static class Zlib
+    {
+        private static bool Darwin => OperatingSystem.IsMacOS();
+        internal static nint Version() => Darwin ? Mac.Version() : Linux.Version();
+        internal static int Reset(ZStream* s) => Darwin ? Mac.Reset(s) : Linux.Reset(s);
+        internal static int Inflate(ZStream* s, int mode) => Darwin ? Mac.Inflate(s, mode) : Linux.Inflate(s, mode);
+        internal static int Deflate(ZStream* s, int mode) => Darwin ? Mac.Deflate(s, mode) : Linux.Deflate(s, mode);
+        internal static int InflateEnd(ZStream* s) => Darwin ? Mac.InflateEnd(s) : Linux.InflateEnd(s);
+        internal static int DeflateEnd(ZStream* s) => Darwin ? Mac.DeflateEnd(s) : Linux.DeflateEnd(s);
+        internal static int InflateInit(ZStream* s, int window, nint version, int size) =>
+            Darwin ? Mac.InflateInit(s, window, version, size) : Linux.InflateInit(s, window, version, size);
+        internal static int DeflateInit(ZStream* s, int window, nint version, int size) =>
+            Darwin ? Mac.DeflateInit(s, -1, 8, window, 8, 0, version, size)
+                   : Linux.DeflateInit(s, -1, 8, window, 8, 0, version, size);
+    }
+
     public sealed class NativeCodec : IDisposable
     {
         private ZStream* stream;
@@ -50,18 +66,14 @@ public static unsafe partial class streams_compression
         {
             if (members && (!decode || window != 31)) throw new ArgumentException("Multiple members require a gzip decoder");
             this.decode = decode; this.members = members;
-            bool mac = OperatingSystem.IsMacOS();
-            IntPtr version = mac ? Mac.Version() : Linux.Version();
+            IntPtr version = Zlib.Version();
             int size = sizeof(ZStream);
             // zlib records the address of this structure between calls.
             stream = (ZStream*)NativeMemory.AllocZeroed((nuint)size);
             try
             {
-                int status = decode
-                    ? (mac ? Mac.InflateInit(stream, window, version, size)
-                           : Linux.InflateInit(stream, window, version, size))
-                    : (mac ? Mac.DeflateInit(stream, -1, 8, window, 8, 0, version, size)
-                           : Linux.DeflateInit(stream, -1, 8, window, 8, 0, version, size));
+                int status = decode ? Zlib.InflateInit(stream, window, version, size)
+                                    : Zlib.DeflateInit(stream, window, version, size);
                 if (status != 0) throw new InvalidDataException($"Z_STREAM_ERROR: zlib initialization failed: {status}");
                 disposed = false;
             }
@@ -78,8 +90,8 @@ public static unsafe partial class streams_compression
         {
             if (disposed) return;
             disposed = true;
-            if (OperatingSystem.IsMacOS()) { if (decode) Mac.InflateEnd(stream); else Mac.DeflateEnd(stream); }
-            else { if (decode) Linux.InflateEnd(stream); else Linux.DeflateEnd(stream); }
+            if (decode) Zlib.InflateEnd(stream);
+            else Zlib.DeflateEnd(stream);
             NativeMemory.Free(stream); stream = null;
             GC.SuppressFinalize(this);
         }
@@ -105,7 +117,7 @@ public static unsafe partial class streams_compression
                 if (boundary)
                 {
                     if (input.Data[input.Offset] == 0) { padding = true; input.Consumed(true); return null; }
-                    int reset = OperatingSystem.IsMacOS() ? Mac.Reset(stream) : Linux.Reset(stream);
+                    int reset = Zlib.Reset(stream);
                     if (reset != 0) throw new InvalidDataException("Z_STREAM_ERROR: Cannot reset gzip inflater");
                     boundary = false;
                 }
@@ -117,7 +129,7 @@ public static unsafe partial class streams_compression
                     stream->AvailIn = (uint)before;
                     stream->NextOut = (IntPtr)target; stream->AvailOut = (uint)output.Length;
                     int mode = input.Final ? 4 : 0;
-                    status = OperatingSystem.IsMacOS() ? (decode ? Mac.Inflate(stream, mode) : Mac.Deflate(stream, mode)) : (decode ? Linux.Inflate(stream, mode) : Linux.Deflate(stream, mode));
+                    status = decode ? Zlib.Inflate(stream, mode) : Zlib.Deflate(stream, mode);
                     input.Offset += before - (int)stream->AvailIn;
                     stream->NextIn = IntPtr.Zero; stream->NextOut = IntPtr.Zero;
                 }

@@ -26,7 +26,7 @@ Every retained callback uses Kept. Ending detaches it before another call can st
 
 ## Streams
 
-Queueing, backpressure, piping and transforms are portable. BrotliDecoder exposes incremental consumption directly. The .NET stream wrappers for deflate cannot report a member boundary and the exact remaining input, so use the host zlib ABI for those codecs. Pin input and output only during each codec call. Latch the first codec failure.
+Queueing, backpressure, piping and transforms are portable. BrotliDecoder exposes incremental consumption directly. The .NET stream wrappers for deflate cannot report a member boundary and the exact remaining input, so use the host zlib ABI for those codecs. Pin input and output only during each codec call. A complete input stays borrowed across synchronous block reads. An incremental write retains its input until consumed. Latch the first codec failure.
 
 ## URLs and network connections
 

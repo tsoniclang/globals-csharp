@@ -150,8 +150,8 @@ or by the package for the crate root.
 | File | Responsibility |
 | --- | --- |
 | `test/cost/web.cs` | Measure the native web operations on the same inputs as the portable clients. |
-| `test/limits/Program.cs` | Check both platform selections, input counts and function lengths. |
-| `test/limits/limits.csproj` | Select the SDK parser for the test program. |
+| `test/architecture/limits/Program.cs` | Check both platform selections, input counts and function lengths. |
+| `test/architecture/limits/limits.csproj` | Select the SDK parser for the test program. |
 | `test/native/Blob.cs` | Exercise shared storage and independent reads. |
 | `test/native/Clock.cs` | Exercise elapsed time and clock order. |
 | `test/native/Compression.cs` | Exercise incremental input and member boundaries. |
@@ -181,8 +181,8 @@ or by the package for the crate root.
 | `test/native/intl/segmenter.cs` | Check Intl segmenter results and boundaries. |
 | `test/native/intl/tags.cs` | Check Intl tags results and boundaries. |
 | `test/native/intl/values.cs` | Check Intl values results and boundaries. |
-| `test/package.mjs` | Verify the staged native assets, release stamps and licences. |
-| `test/structure.mjs` | Check source pins, namespaces, module units and the inventory. |
+| `test/architecture/package.mjs` | Verify the staged native assets, release stamps and licences. |
+| `test/architecture/structure.mjs` | Check source pins, namespaces, module units and the inventory. |
 
 ## 3. Shared sources
 
@@ -300,7 +300,7 @@ Build every Tsonic entry and run the common globals-js clients against
 this package. Compare results, errors and callback traces. Exercise
 delivery after main, refresh versus an already posted wake, cancellation
 inside a callback, observer batching and early termination of streams.
-Run `test/structure.mjs` and `test/limits` against the pinned inputs and
+Run `test/architecture/structure.mjs` and `test/architecture/limits` against the pinned inputs and
 both platform selections.
 
 ### Native controls
@@ -310,7 +310,7 @@ Signal, Blob, Compression, WebCrypto, UrlHost, Frame, Pool, Network, Tls,
 Datagram and Pressure. The Intl probes exercise the service families,
 locale errors, part offsets, date and range results. Check partial
 writes, interruption on close and failure during acquisition as well as
-success. `test/package.mjs` checks the package-specific release inventory
+success. `test/architecture/package.mjs` checks the package-specific release inventory
 in `native/releases.json`, required architectures, source and binary
 stamps and licence digests for the staged assets.
 

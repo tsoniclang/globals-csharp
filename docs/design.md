@@ -102,6 +102,7 @@ or by the package for the crate root.
 | `src/events/wake.cs` | Retain one wake for an event waiter. |
 | `src/fetch/blob.cs` | Share immutable ranges and copy the visible bytes on read. |
 | `src/fetch/pool.cs` | Bind the fetch idle pool and its limits to the program. |
+| `src/intl/closer.cs` | Resolve release functions before acquiring Intl handles. Keep this owner helper separate from the ICU loader shared with node:. |
 | `src/intl/collator.cs` | Apply locale and collation options to comparisons. |
 | `src/intl/dates.cs` | Format instants and date ranges with the selected calendar. |
 | `src/intl/display.cs` | Resolve localized display names. |

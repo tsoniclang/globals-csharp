@@ -34,4 +34,4 @@ Use adjacent checkouts of `globals-csharp` and
 [`node-csharp`](https://github.com/tsoniclang/node-csharp#prepare-the-npm-package).
 Run `npm run build:native` from `node-csharp` on each supported host.
 Collect both runtime folders with the binaries and their JSON stamps,
-then run `node test/package.mjs` in each checkout.
+then run `node test/architecture/package.mjs` in each checkout.

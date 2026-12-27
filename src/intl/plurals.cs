@@ -6,22 +6,24 @@ public static class intl_plurals
 {
     public sealed class NativePlural : IDisposable
     {
+        private readonly IcuCloser release;
         internal nint Rules;
         internal readonly intl_numbers.NativeNumber Numbers;
-        internal NativePlural(nint rules, intl_numbers.NativeNumber numbers)
+        internal NativePlural(IcuCloser close, nint rules, intl_numbers.NativeNumber numbers)
         {
+            release = close;
             Rules = rules;
             Numbers = numbers;
         }
 
         ~NativePlural()
         {
-            intl_numbers.Close(ref Rules, "uplrules_close");
+            release.Close(ref Rules);
         }
 
         public void Dispose()
         {
-            intl_numbers.Close(ref Rules, "uplrules_close");
+            release.Close(ref Rules);
             Numbers.Dispose();
             GC.SuppressFinalize(this);
         }
@@ -31,6 +33,7 @@ public static class intl_plurals
     {
         byte[] id = IcuLocale.Utf8(locale);
         int status = 0;
+        var release = new IcuCloser("uplrules_close");
         nint rules;
         unsafe
         {
@@ -39,17 +42,17 @@ public static class intl_plurals
         }
         if (status > 0 || rules == 0)
         {
-            intl_numbers.Close(ref rules, "uplrules_close");
+            release.Close(ref rules);
             throw intl_icu.Invalid("Invalid plural settings");
         }
 
         try
         {
-            return new(rules, intl_numbers.nativeNumber(service, locale, skeleton));
+            return new(release, rules, intl_numbers.nativeNumber(service, locale, skeleton));
         }
         catch
         {
-            intl_numbers.Close(ref rules, "uplrules_close");
+            release.Close(ref rules);
             throw;
         }
     }

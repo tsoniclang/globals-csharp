@@ -62,7 +62,9 @@ Intl uses the same host ICU loader as URL. Globalization alone lacks the
 formatted parts, ranges, locale options and field positions used by the
 public interfaces. Locale names cross as UTF-8. Segments, ranges and
 formatted parts use UTF-16 indices. Formatter owners retain native handles
-until the final result has been copied. The globals module re-exports the
+until the final result has been copied. Resolve the matching release
+entry before opening a handle. Keep that address through failure and
+disposal so finalizers never need to look up a symbol. The globals module re-exports the
 public types and operations without a second implementation.
 
 Collation, segmentation and formatted results use cached ICU function

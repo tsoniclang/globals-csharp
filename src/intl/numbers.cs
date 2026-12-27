@@ -13,6 +13,9 @@ public static class intl_numbers
 
     public sealed class NativeNumber : IDisposable
     {
+        private readonly IcuCloser closeSingle = new("unumf_close");
+        private readonly IcuCloser closePair = new("unumrf_close");
+        private readonly IcuCloser closeNumberResult, closeRangeResult;
         internal nint Single, Pair, NumberResult, RangeResult;
         internal NativeNumber(string locale, string skeleton)
         {
@@ -35,8 +38,8 @@ public static class intl_numbers
                     }
                 }
 
-                NumberResult = OpenResult("unumf");
-                RangeResult = OpenResult("unumrf");
+                NumberResult = OpenResult("unumf", out closeNumberResult);
+                RangeResult = OpenResult("unumrf", out closeRangeResult);
             }
             catch
             {
@@ -52,33 +55,24 @@ public static class intl_numbers
 
         public void Dispose()
         {
-            Close(ref NumberResult, "unumf_closeResult");
-            Close(ref RangeResult, "unumrf_closeResult");
-            Close(ref Single, "unumf_close");
-            Close(ref Pair, "unumrf_close");
+            closeNumberResult.Close(ref NumberResult);
+            closeRangeResult.Close(ref RangeResult);
+            closeSingle.Close(ref Single);
+            closePair.Close(ref Pair);
             GC.SuppressFinalize(this);
         }
     }
 
-    internal static void Close(ref nint handle, string symbol)
+    internal static nint OpenResult(string prefix, out IcuCloser close)
     {
-        if (handle != 0)
-        {
-            unsafe { ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol(symbol))(handle); }
-            handle = 0;
-        }
-    }
-
-    internal static nint OpenResult(string prefix)
-    {
+        close = new(prefix + "_closeResult");
         int status = 0;
         unsafe
         {
             nint result = ((delegate* unmanaged[Cdecl]<int*, nint> )HostIcu.Symbol(prefix + "_openResult"))(&status);
             if (status > 0 || result == 0)
             {
-                if (result != 0)
-                    Close(ref result, prefix + "_closeResult");
+                close.Close(ref result);
                 throw intl_icu.Invalid("Formatted result allocation");
             }
 

@@ -9,11 +9,13 @@ public static class intl_collator
 
     public sealed class NativeCollator : IDisposable
     {
+        private readonly IcuCloser release;
         internal nint Handle;
         internal readonly intl_icu.NativeIntl Service;
-        internal NativeCollator(intl_icu.NativeIntl service, nint handle)
+        internal NativeCollator(IcuCloser close, intl_icu.NativeIntl service, nint handle)
         {
             Service = service;
+            release = close;
             Handle = handle;
         }
 
@@ -24,12 +26,7 @@ public static class intl_collator
 
         public void Dispose()
         {
-            if (Handle != 0)
-            {
-                unsafe { ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ucol_close"))(Handle); }
-                Handle = 0;
-            }
-
+            release.Close(ref Handle);
             GC.SuppressFinalize(this);
         }
 
@@ -63,6 +60,7 @@ public static class intl_collator
             id = intl_tags.nativeOverride(service, id, "co", "search");
         byte[] name = IcuLocale.Utf8(id);
         int status = 0;
+        var release = new IcuCloser("ucol_close");
         nint result;
         unsafe
         {
@@ -71,15 +69,11 @@ public static class intl_collator
         }
         if (status > 0 || result == 0)
         {
-            unsafe
-            {
-                if (result != 0)
-                    ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("ucol_close"))(result);
-            }
+            release.Close(ref result);
             throw intl_icu.Invalid("Invalid collation");
         }
 
-        return new(service, result);
+        return new(release, service, result);
     }
 
     public static void nativeAttributes(NativeCollator handle, string sensitivity, bool? numeric, bool? punctuation, string? first)

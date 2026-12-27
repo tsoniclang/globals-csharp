@@ -103,6 +103,7 @@ public static class intl_values
         {
             byte[] name = IcuLocale.Utf8(value);
             int status = 0;
+            var close = new IcuCloser("unumsys_close");
             nint handle;
             unsafe
             {
@@ -111,11 +112,7 @@ public static class intl_values
             }
             if (status > 0 || handle == 0)
             {
-                unsafe
-                {
-                    if (handle != 0)
-                        ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("unumsys_close"))(handle);
-                }
+                close.Close(ref handle);
                 throw intl_icu.Invalid("Numbering system");
             }
 
@@ -129,7 +126,7 @@ public static class intl_values
             }
             finally
             {
-                unsafe { ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("unumsys_close"))(handle); }
+                close.Close(ref handle);
             }
         }
 
@@ -143,11 +140,12 @@ public static class intl_values
         int status = 0;
         unsafe
         {
+            var close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("uenum_close");
             nint enumeration = Enumeration(key, &status);
             if (status > 0 || enumeration == 0)
             {
                 if (enumeration != 0)
-                    ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("uenum_close"))(enumeration);
+                    close(enumeration);
                 throw intl_icu.Invalid("No ICU enumeration");
             }
 
@@ -174,7 +172,7 @@ public static class intl_values
             }
             finally
             {
-                ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("uenum_close"))(enumeration);
+                close(enumeration);
             }
         }
     }

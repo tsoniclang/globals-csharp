@@ -66,12 +66,13 @@ internal static class IcuPatterns
         nint handle;
         unsafe
         {
+            var close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("udatpg_close");
             fixed (byte* p = id)
                 handle = ((delegate* unmanaged[Cdecl]<byte*, int*, nint> )HostIcu.Symbol("udatpg_open"))(p, &status);
             if (status > 0 || handle == 0)
             {
                 if (handle != 0)
-                    ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("udatpg_close"))(handle);
+                    close(handle);
                 throw intl_icu.Invalid("Date patterns");
             }
 
@@ -93,7 +94,7 @@ internal static class IcuPatterns
             }
             finally
             {
-                ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("udatpg_close"))(handle);
+                close(handle);
             }
         }
     }

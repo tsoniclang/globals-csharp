@@ -7,9 +7,11 @@ public static class intl_relative
     private unsafe static readonly delegate* unmanaged[Cdecl]<nint, int*, nint> ureldatefmt_resultAsValue = (delegate* unmanaged[Cdecl]<nint, int*, nint>)HostIcu.Symbol("ureldatefmt_resultAsValue");
     public sealed class NativeRelative : IDisposable
     {
+        private readonly IcuCloser release;
         internal nint Handle;
-        internal NativeRelative(nint handle)
+        internal NativeRelative(IcuCloser close, nint handle)
         {
+            release = close;
             Handle = handle;
         }
 
@@ -20,7 +22,7 @@ public static class intl_relative
 
         public void Dispose()
         {
-            intl_numbers.Close(ref Handle, "ureldatefmt_close");
+            release.Close(ref Handle);
             GC.SuppressFinalize(this);
         }
     }
@@ -29,6 +31,7 @@ public static class intl_relative
     {
         byte[] id = IcuLocale.Utf8(locale);
         int status = 0;
+        var release = new IcuCloser("ureldatefmt_close");
         nint handle;
         unsafe
         {
@@ -37,11 +40,11 @@ public static class intl_relative
         }
         if (status > 0 || handle == 0)
         {
-            intl_numbers.Close(ref handle, "ureldatefmt_close");
+            release.Close(ref handle);
             throw intl_icu.Invalid("Relative time");
         }
 
-        return new(handle);
+        return new(release, handle);
     }
 
     public static NativeParts nativeRender(NativeRelative handle, string numeric, double value, string unit)
@@ -65,7 +68,7 @@ public static class intl_relative
             };
             if (id < 0)
                 throw intl_icu.Invalid("Invalid relative time unit");
-            nint result = intl_numbers.OpenResult("ureldatefmt");
+            nint result = intl_numbers.OpenResult("ureldatefmt", out var closeResult);
             try
             {
                 int status = 0;
@@ -77,7 +80,7 @@ public static class intl_relative
             }
             finally
             {
-                intl_numbers.Close(ref result, "ureldatefmt_closeResult");
+                closeResult.Close(ref result);
             }
         }
         finally

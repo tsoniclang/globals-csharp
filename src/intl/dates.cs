@@ -15,6 +15,8 @@ public static class intl_dates
 
     public sealed class NativeDate : IDisposable
     {
+        private readonly IcuCloser closeSingle = new("udat_close");
+        private readonly IcuCloser closePair = new("udtitvfmt_close");
         internal nint Single, Pair;
         internal readonly string Zone, Locale;
         internal string? Cycle;
@@ -60,8 +62,8 @@ public static class intl_dates
 
         public void Dispose()
         {
-            intl_numbers.Close(ref Single, "udat_close");
-            intl_numbers.Close(ref Pair, "udtitvfmt_close");
+            closeSingle.Close(ref Single);
+            closePair.Close(ref Pair);
             GC.SuppressFinalize(this);
         }
     }
@@ -199,7 +201,7 @@ public static class intl_dates
         try
         {
             ObjectDisposedException.ThrowIf(date.Pair == 0, date);
-            nint result = intl_numbers.OpenResult("udtitvfmt");
+            nint result = intl_numbers.OpenResult("udtitvfmt", out var closeResult);
             try
             {
                 int status = 0;
@@ -214,7 +216,7 @@ public static class intl_dates
             }
             finally
             {
-                intl_numbers.Close(ref result, "udtitvfmt_closeResult");
+                closeResult.Close(ref result);
             }
         }
         finally

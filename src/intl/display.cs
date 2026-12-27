@@ -6,11 +6,13 @@ public static class intl_display
 {
     public sealed class NativeNames : IDisposable
     {
+        private readonly IcuCloser release;
         internal nint Handle;
         internal readonly string Locale;
         internal readonly int Width;
-        internal NativeNames(nint handle, string locale, int width)
+        internal NativeNames(IcuCloser close, nint handle, string locale, int width)
         {
+            release = close;
             Handle = handle;
             Locale = locale;
             Width = width;
@@ -23,12 +25,7 @@ public static class intl_display
 
         public void Dispose()
         {
-            if (Handle != 0)
-            {
-                unsafe { ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("uldn_close"))(Handle); }
-                Handle = 0;
-            }
-
+            release.Close(ref Handle);
             GC.SuppressFinalize(this);
         }
     }
@@ -43,17 +40,17 @@ public static class intl_display
             options[1] = style == "long" ? 0x200 : 0x201;
             options[2] = 0x301;
             int status = 0;
+            var release = new IcuCloser("uldn_close");
             nint handle;
             fixed (byte* p = name)
                 handle = ((delegate* unmanaged[Cdecl]<byte*, int*, int, int*, nint> )HostIcu.Symbol("uldn_openForContext"))(p, options, 3, &status);
             if (status > 0 || handle == 0)
             {
-                if (handle != 0)
-                    ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("uldn_close"))(handle);
+                release.Close(ref handle);
                 throw intl_icu.Invalid("Display name settings");
             }
 
-            return new(handle, locale, style == "long" ? 0 : style == "short" ? 1 : 2);
+            return new(release, handle, locale, style == "long" ? 0 : style == "short" ? 1 : 2);
         }
     }
 
@@ -101,16 +98,16 @@ public static class intl_display
         nint pattern;
         unsafe
         {
+            var close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("udatpg_close");
             fixed (byte* p = locale)
                 pattern = ((delegate* unmanaged[Cdecl]<byte*, int*, nint> )HostIcu.Symbol("udatpg_open"))(p, &status);
             if (status > 0 || pattern == 0)
             {
                 if (pattern != 0)
-                    ((delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("udatpg_close"))(pattern);
+                    close(pattern);
                 throw intl_icu.Invalid("Date labels");
             }
 
-            var close = (delegate* unmanaged[Cdecl]<nint, void> )HostIcu.Symbol("udatpg_close");
             try
             {
                 var read = (delegate* unmanaged[Cdecl]<nint, int, int, char*, int, int*, int> )HostIcu.Symbol("udatpg_getFieldDisplayName");

@@ -1,0 +1,19 @@
+{
+  "name": "@tsonic/globals-csharp",
+  "version": "0.3.0",
+  "license": "MIT",
+  "type": "module",
+  "publishConfig": { "access": "public" },
+  "files": [
+    "src",
+    "tsonic.json",
+    "globals-csharp.csproj",
+    "docs/differences.md",
+    "licenses",
+    "runtimes"
+  ],
+  "scripts": {
+    "check:structure": "node test/structure.mjs && dotnet run --project test/limits",
+    "prepack": "node test/package.mjs"
+  }
+}

@@ -68,14 +68,19 @@ part.
 
 The module map owns the public entries. The `files` lists in
 [form.json](../form.json) enumerate the pinned sources by exact path.
-The C# transport additionally owns `src/network/tls.ts` and its
-`src/network/tls.rules.json` for the SslStream boundary.
 Compare the union of those source paths and the native inventory with
 the files below `src/` in both directions. Apply the same check to the
 test inventory below `test/`. Exclude build output directories. Reject
 missing, extra and multiply assigned files. The first directory below
 `src/` names the owner, with the root files owned by their public module
 or by the package for the crate root.
+
+#### Local declarations and rules
+
+| File | Responsibility |
+| --- | --- |
+| `src/network/tls.ts` | Declare the transport operations for SslStream. |
+| `src/network/tls.rules.json` | Specify the facts at the SslStream boundary. |
 
 #### Native sources
 

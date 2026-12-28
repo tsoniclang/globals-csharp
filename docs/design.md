@@ -153,7 +153,7 @@ or by the package for the crate root.
 | `test/architecture/limits/Program.cs` | Check both platform selections, input counts and function lengths. |
 | `test/architecture/limits/limits.csproj` | Select the SDK parser for the test program. |
 | `test/native/Blob.cs` | Exercise shared storage and independent reads. |
-| `test/native/Clock.cs` | Exercise elapsed time and clock order. |
+| `test/native/Clock.cs` | Exercise elapsed time, clock order and observer delivery when the current context changes. |
 | `test/native/Compression.cs` | Exercise incremental input and member boundaries. |
 | `test/native/Datagram.cs` | Exercise datagram peer changes. |
 | `test/native/Frame.cs` | Exercise masking and frame lengths. |
@@ -208,8 +208,12 @@ Refresh and cancellation invalidate a pending post. Detach a one-shot
 registration before entry. Cancel pending registrations at shutdown.
 A timer can wake a waiting program. A reference flag or listener does
 not extend program lifetime beyond main and background work. A signal
-retains one unconsumed wake. Observer delivery preserves insertion order
-and schedules one notification per batch.
+retains one unconsumed wake.
+
+Each performance observer uses the program loop captured at registration
+for both delivery and shutdown. Recording can run on any thread. Post one
+notification per batch to the registered loop even if the current
+synchronization context changes. Preserve entry order within each batch.
 
 ### Network and errors
 

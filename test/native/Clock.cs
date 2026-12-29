@@ -46,8 +46,14 @@ internal sealed class Clock : SynchronizationContext, IServiceProvider
         var capture = new SelfEnding(another);
         nativeRegister(another, capture.Call);
         nativeObserve(another, ["measure"], false, false);
-        nativeRecord("d", "measure", 2, 3, null);
-        loop.ready!();
+        var foreign = new Clock();
+        loop.ready = null;
+        SetSynchronizationContext(foreign);
+        try { nativeRecord("d", "measure", 2, 3, null); }
+        finally { SetSynchronizationContext(loop); }
+        if (foreign.ready != null || loop.ready == null) throw new Exception("Wrong observer loop");
+        loop.ready();
+        if (capture.Releases != 1) throw new Exception("Observer did not run");
         nativeEnd(another);
         if (capture.Releases != 1) throw new Exception("Missing or duplicate release");
         if (calls != 1 || loop.active != 0 || nativeTimeOrigin() <= 0 || nativeNow() < 0) throw new Exception();
